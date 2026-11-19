@@ -32,3 +32,9 @@ select = ["E", "F", "W", "I", "B", "UP", "C90", "SIM"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.5",
+]
