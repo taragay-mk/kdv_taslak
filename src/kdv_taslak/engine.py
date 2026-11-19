@@ -103,8 +103,6 @@ def _compute_kdv2(
     saticilar = []
     for inv in filtered_invs:
         party = inv.supplier_name
-        if not party and (inv.first_name or inv.family_name):
-            party = f"{inv.first_name or ''} {inv.family_name or ''}".strip()
         party = party or "-"
         # Gerekirse inv nesnesinin supplier_name alanini gecici olarak doldurabiliriz veya raporda kullanabiliriz
         inv.supplier_name = party
