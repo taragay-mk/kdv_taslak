@@ -1,6 +1,6 @@
+import xml.etree.ElementTree as ET
 from decimal import Decimal
 from types import SimpleNamespace
-import xml.etree.ElementTree as ET
 
 from kdv_taslak.engine import _audit_mizan_binek_kkeg
 from kdv_taslak.parsers import _extract_party_info
