@@ -1,6 +1,3 @@
-cd ~/projects/kdv-taslak
-
-cat <<'EOF' > README.md
 # KDV-Taslak (v2.0.0)
 
 GİB e-Fatura/e-Arşiv XML paketleri, ÖKC Z raporları ve mizan/muavin defter verilerini birleştirerek **KDV-1**, **KDV-2** beyannamelerini otomatik taslak halinde oluşturan ve **Luca ERP** uyumlu mahsup fişleri üreten profesyonel Python denetim aracı.
