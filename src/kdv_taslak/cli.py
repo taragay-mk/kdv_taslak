@@ -61,8 +61,8 @@ def main():
         )
 
         slug = slugify_name(sirket)
-        out_xlsx = work_dir / f"{slug}_{donem}_eBeyan_Taslak.xlsx"
-        out_pdf = work_dir / f"{slug}_{donem}_eBeyan_Taslak.pdf"
+        out_xlsx = work_dir / f"{slug}_{donem}_KDV1_KDV2_Taslak.xlsx"
+        out_pdf = work_dir / f"{slug}_{donem}_KDV1_KDV2_Taslak.pdf"
         build_excel(data, out_xlsx)
         build_pdf(data, out_pdf)
 
