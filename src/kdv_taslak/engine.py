@@ -91,7 +91,7 @@ def _compute_kdv2(
     chart_cfg: dict,
     audit_warnings: list[str],
 ) -> tuple[list[InvoiceItem], Decimal, Decimal]:
-    saticilar = [
+    filtered_invs = [
         inv
         for inv in invoices
         if inv.direction == "GELEN"
@@ -100,6 +100,15 @@ def _compute_kdv2(
         and inv.invoice_type not in ("IADE", "TEVKIFATIADE")
         and inv.root_tag != "CreditNote"
     ]
+    saticilar = []
+    for inv in filtered_invs:
+        party = inv.supplier_name
+        if not party and (inv.first_name or inv.family_name):
+            party = f"{inv.first_name or ''} {inv.family_name or ''}".strip()
+        party = party or "-"
+        # Gerekirse inv nesnesinin supplier_name alanini gecici olarak doldurabiliriz veya raporda kullanabiliriz
+        inv.supplier_name = party
+        saticilar.append(inv)
     matrah_xml = sum((i.tax_exclusive_try for i in saticilar), Decimal("0.00"))
     vergi_xml = sum((i.withholding_amount_try for i in saticilar), Decimal("0.00"))
     mizan_360 = ledger.sum_prefix(chart_cfg["odenecek_kdv2"], "alacak")
