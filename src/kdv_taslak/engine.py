@@ -91,7 +91,7 @@ def _compute_kdv2(
     chart_cfg: dict,
     audit_warnings: list[str],
 ) -> tuple[list[InvoiceItem], Decimal, Decimal]:
-    filtered_invs = [
+    saticilar = [
         inv
         for inv in invoices
         if inv.direction == "GELEN"
@@ -100,13 +100,6 @@ def _compute_kdv2(
         and inv.invoice_type not in ("IADE", "TEVKIFATIADE")
         and inv.root_tag != "CreditNote"
     ]
-    saticilar = []
-    for inv in filtered_invs:
-        party = inv.supplier_name
-        party = party or "-"
-        # Gerekirse inv nesnesinin supplier_name alanini gecici olarak doldurabiliriz veya raporda kullanabiliriz
-        inv.supplier_name = party
-        saticilar.append(inv)
     matrah_xml = sum((i.tax_exclusive_try for i in saticilar), Decimal("0.00"))
     vergi_xml = sum((i.withholding_amount_try for i in saticilar), Decimal("0.00"))
     mizan_360 = ledger.sum_prefix(chart_cfg["odenecek_kdv2"], "alacak")
@@ -910,6 +903,45 @@ def _compute_108_rate_split(
     return ind_oran
 
 
+def _audit_mizan_binek_kkeg(ledger: MizanLedger, audit_warnings: list[str]) -> None:
+    def _norm(s: str) -> str:
+        return s.replace("İ", "i").replace("I", "ı").lower()
+
+    binek_gider: list[tuple[str, Decimal]] = []
+    for prefix in ("740", "760", "770", "689"):
+        for r in ledger.leaves(prefix):
+            bal = (r.borc - r.alacak).quantize(Decimal("0.01"))
+            if bal == Decimal("0.00"):
+                continue
+            nm = _norm(r.name)
+            if "binek" in nm and ("kısıt" in nm or "kisit" in nm or "kkeg" in nm):
+                binek_gider.append((f"{r.code} ({r.name})", bal))
+
+    kkeg_950_rows = [
+        r for r in ledger.leaves("950") if (r.borc - r.alacak).quantize(Decimal("0.01")) != Decimal("0.00")
+    ]
+    kkeg_950_total = sum((r.borc - r.alacak for r in kkeg_950_rows), Decimal("0.00")).quantize(Decimal("0.01"))
+    binek_950 = [
+        (f"{r.code}", (r.borc - r.alacak).quantize(Decimal("0.01"))) for r in kkeg_950_rows if "binek" in _norm(r.name)
+    ]
+
+    if not binek_gider and kkeg_950_total == Decimal("0.00"):
+        return
+
+    parts: list[str] = []
+    if binek_gider:
+        gider_str = ", ".join(f"{lbl}: {fmt_tr(val)} TL" for lbl, val in binek_gider)
+        parts.append(f"Gider Kısıtlaması [{gider_str}]")
+    if kkeg_950_total != Decimal("0.00"):
+        if binek_950:
+            b950_str = ", ".join(f"{c}: {fmt_tr(v)} TL" for c, v in binek_950)
+            parts.append(f"950 KKEG Toplam: {fmt_tr(kkeg_950_total)} TL (Binek: {b950_str})")
+        else:
+            parts.append(f"950 KKEG Toplam: {fmt_tr(kkeg_950_total)} TL")
+
+    audit_warnings.append(f"BİLGİ (Mizan Binek/KKEG — UTTS/Fiş Dahil): {' | '.join(parts)}")
+
+
 def compute_declarations(
     sirket: str,
     donem: str,
@@ -935,6 +967,8 @@ def compute_declarations(
     inp = _compute_kdv1_inputs(
         ledger, muavin, gelen_gecerli, elenen_iadeler, kdv2_odenmedi, kkeg_by_rate, cfg, audit_warnings
     )
+
+    _audit_mizan_binek_kkeg(ledger, audit_warnings)
 
     mizan_190_leaves = [r for r in ledger.leaves("190") if (r.borc - r.alacak) != Decimal("0.00")]
     mizan_190 = sum((r.borc - r.alacak for r in mizan_190_leaves), Decimal("0.00")).quantize(Decimal("0.01"))
