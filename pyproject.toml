@@ -1,6 +1,7 @@
 [project]
 name = "kdv-taslak"
 version = "2.0.1"
+license = { text = "MIT" }
 description = "Çoklu Şirket KDV-1 & KDV-2 Denetim, Mutabakat ve Luca Tahakkuk Fişi Motoru"
 requires-python = ">=3.11"
 dependencies = [
@@ -38,3 +39,8 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.5",
 ]
+
+[project.urls]
+Homepage = "https://github.com/taragay-mk/kdv_taslak"
+Repository = "https://github.com/taragay-mk/kdv_taslak"
+Issues = "https://github.com/taragay-mk/kdv_taslak/issues"
