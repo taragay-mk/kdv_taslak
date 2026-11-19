@@ -1,5 +1,7 @@
 # KDV-Taslak (v2.0.0)
 
+[![CI](https://github.com/taragay-mk/kdv_taslak/actions/workflows/ci.yml/badge.svg)](https://github.com/taragay-mk/kdv_taslak/actions/workflows/ci.yml) [![Python](https://img.shields.io/badge/python-3.12%2B-blue?logo=python&logoColor=white)](https://www.python.org/) [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv) [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 GİB e-Fatura/e-Arşiv XML paketleri, ÖKC Z raporları ve mizan/muavin defter verilerini birleştirerek **KDV-1**, **KDV-2** beyannamelerini otomatik taslak halinde oluşturan ve **Luca ERP** uyumlu mahsup fişleri üreten profesyonel Python denetim aracı.
 
 ---
