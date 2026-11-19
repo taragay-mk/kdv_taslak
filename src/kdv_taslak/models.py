@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+import calendar
+import datetime as dt
+import re
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+
+
+def tr_lower(text: str) -> str:
+    return text.replace("İ", "i").replace("I", "ı").lower()
+
+
+def parse_xml_decimal(raw: str | None, context: str = "") -> Decimal:
+    if raw is None or not str(raw).strip():
+        return Decimal("0.00")
+    s = str(raw).strip()
+    if "," in s and "." in s:
+        raise ValueError(f"XML sayı formatı bozuk ({context}): '{s}'")
+    if "," in s:
+        s = s.replace(",", ".")
+    try:
+        return Decimal(s)
+    except InvalidOperation as e:
+        raise ValueError(f"XML sayı ayrıştırılamadı ({context}): '{s}'") from e
+
+
+def _normalize_numeric_str(s: str, raw_val, context: str) -> str:
+    if "," in s and "." in s:
+        return s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
+    if "," in s:
+        parts = s.split(",")
+        if len(parts) == 2 and len(parts[1]) == 3 and parts[0].isdigit() and len(parts[0]) >= 1:
+            raise ValueError(f"Belirsiz binlik/ondalık ayıracı ({context}): '{raw_val}'")
+        return s.replace(",", ".")
+    if "." in s:
+        parts = s.split(".")
+        if len(parts) > 2:
+            return "".join(parts)
+        if len(parts) == 2 and len(parts[1]) == 3 and len(parts[0]) >= 1:
+            raise ValueError(f"Belirsiz nokta ayıracı ({context}): '{raw_val}'")
+    return s
+
+
+def d(val, context: str = "") -> Decimal:
+    if val is None:
+        return Decimal("0.00")
+    if isinstance(val, Decimal):
+        return val.quantize(Decimal("0.01"))
+    if isinstance(val, (int, float)):
+        return Decimal(str(val)).quantize(Decimal("0.01"))
+    s = str(val).strip()
+    if not s or s in ("-", "—"):
+        return Decimal("0.00")
+    neg = s.startswith("(") and s.endswith(")")
+    if neg:
+        s = s[1:-1].strip()
+    s = s.replace("TL", "").replace("₺", "").replace(" ", "").strip()
+    if s.startswith("-"):
+        neg = True
+        s = s[1:].strip()
+
+    s = _normalize_numeric_str(s, val, context)
+    try:
+        res = Decimal(s)
+        return (-res if neg else res).quantize(Decimal("0.01"))
+    except InvalidOperation as e:
+        raise ValueError(f"Sayısal değer ayrıştırılamadı ({context}): '{val}'") from e
+
+
+def fmt_tr(val: Decimal) -> str:
+    q = val.quantize(Decimal("0.01"))
+    sign = "-" if q < 0 else ""
+    q = abs(q)
+    whole, frac = f"{q:.2f}".split(".")
+    whole_fmt = f"{int(whole):,}".replace(",", ".")
+    return f"{sign}{whole_fmt},{frac}"
+
+
+def slugify_name(name: str) -> str:
+    tr_map = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
+    s = name.translate(tr_map)
+    s = re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
+    return s[:45] if s else "SIRKET"
+
+
+def prev_period_str(period: str) -> str:
+    y, m = map(int, period.split("-"))
+    return f"{y - 1}-12" if m == 1 else f"{y}-{m - 1:02d}"
+
+
+def month_end_date_tr(period: str) -> str:
+    y, m = map(int, period.split("-"))
+    last_day = calendar.monthrange(y, m)[1]
+    return f"{last_day:02d}.{m:02d}.{y}"
+
+
+def parse_excel_date(cell_val) -> str:
+    if isinstance(cell_val, (dt.datetime, dt.date)):
+        return cell_val.strftime("%Y-%m-%d")
+    if isinstance(cell_val, str):
+        m = re.search(r"(\d{2})[\./-](\d{2})[\./-](20\d{2})", cell_val.strip())
+        if m:
+            return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+    return ""
+
+
+@dataclass
+class TaxLine:
+    rate: Decimal
+    taxable_amount_try: Decimal
+    tax_amount_try: Decimal
+    exemption_code: str = ""
+
+
+@dataclass
+class InvoiceItem:
+    direction: str
+    root_tag: str
+    invoice_id: str
+    uuid: str
+    issue_date: str
+    invoice_type: str
+    currency: str
+    exchange_rate: Decimal
+    supplier_vkn: str
+    supplier_name: str
+    customer_vkn: str
+    customer_name: str
+    tax_exclusive_try: Decimal
+    kdv_total_try: Decimal
+    withholding_code: str
+    withholding_rate: Decimal
+    withholding_amount_try: Decimal
+    item_names: str = ""
+    kdv_lines: list[TaxLine] = field(default_factory=list)
+
+
+@dataclass
+class MizanRow:
+    code: str
+    name: str
+    borc: Decimal
+    alacak: Decimal
+    borc_bakiye: Decimal
+    alacak_bakiye: Decimal
+
+
+@dataclass
+class MuavinRow:
+    account_code: str
+    doc_no: str
+    amount: Decimal
+    is_non_xml_doc: bool
+    desc: str

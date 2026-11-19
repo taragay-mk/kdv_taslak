@@ -1,0 +1,25 @@
+# Sanal ortam & Python önbellek
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Çalışma verileri ve üretilen beyanname/denetim çıktıları
+*.xlsx
+*.xls
+*.pdf
+*.zip
+*.xml
+*.csv
+!tests/fixtures/*
+
+# Yerel şirket profilleri & editör dosyaları
+*.toml.local
+.vscode/
+.idea/
+.DS_Store
