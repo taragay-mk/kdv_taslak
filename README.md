@@ -22,3 +22,15 @@ Projeyi `uv` kullanarak sisteminize veya geliştirme ortamınıza kolayca kurabi
 git clone git@github.com:taragay-mk/kdv_taslak.git
 cd kdv-taslak
 uv sync
+
+## Kullanım
+Çalışma klasörünüzde (mizan, muavin ve GİB XML/ZIP paketlerinin bulunduğu dizin) aşağıdaki komutu çalıştırmanız yeterlidir:
+
+kdv-taslak --dir /yol/til/calisma/klasoru
+doğrudan cli da parametresiz veya çift tıkla da çalışır. o klasörde sadece kaynak dosyalar varsa bu yol da tercih edilebilir.
+
+Belirli bir şirkete özel TDHP / hesap eşleştirme kuralları için klasör altına .kdv-taslak.toml profili yerleştirebilirsiniz.
+
+Lisans & Geliştirici
+Bu yazılım TARAGAY BUSINESS SOLUTIONS DOOEL bünyesinde Ahmetcan Tekince tarafından geliştirilmiştir.
+EOF
