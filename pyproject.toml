@@ -1,6 +1,6 @@
 [project]
 name = "kdv-taslak"
-version = "2.0.0"
+version = "2.0.1"
 description = "Çoklu Şirket KDV-1 & KDV-2 Denetim, Mutabakat ve Luca Tahakkuk Fişi Motoru"
 requires-python = ">=3.11"
 dependencies = [
