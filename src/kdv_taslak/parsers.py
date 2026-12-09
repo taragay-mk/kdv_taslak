@@ -428,7 +428,7 @@ def parse_raw_xml(xml_bytes: bytes, source_name: str) -> tuple[dict | None, str 
     if rate_err or ex_rate is None:
         return None, rate_err
 
-    svkn, sname = _extract_party_info(root, "cac:AccountingSupplierParty")
+    svkn, sname = _extract_party_info(root, "cac:AccountingSupplierParty", include_person=True)
     cvkn, cname = _extract_party_info(root, "cac:AccountingCustomerParty", include_person=True)
     raw_matrah = parse_xml_decimal(
         root.findtext("cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount", "0", NS), f"{fid}:TaxExclusiveAmount"
