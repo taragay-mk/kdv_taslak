@@ -1,38 +1,124 @@
-# KDV-Taslak (v2.0.0)
+# kdv-taslak
 
-[![CI](https://github.com/taragay-mk/kdv_taslak/actions/workflows/ci.yml/badge.svg)](https://github.com/taragay-mk/kdv_taslak/actions/workflows/ci.yml) [![Python](https://img.shields.io/badge/python-3.12%2B-blue?logo=python&logoColor=white)](https://www.python.org/) [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv) [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
-GİB e-Fatura/e-Arşiv XML paketleri, ÖKC Z raporları ve mizan/muavin defter verilerini birleştirerek **KDV-1**, **KDV-2** beyannamelerini otomatik taslak halinde oluşturan ve **Luca ERP** uyumlu mahsup fişleri üreten profesyonel Python denetim aracı.
-
----
+Luca Mizan/Muavin çıktıları ile GİB e-Fatura / e-Arşiv XML belgelerini çapraz kontrol ederek **KDV-1 ve KDV-2 taslak beyanname** raporları (`.xlsx` ve `.pdf`) üreten Python CLI aracı.
 
 ## Özellikler
 
-* **Tam Mutabakat & Dedektif:** Giden ve gelen XML faturalarını muhasebe muavin defteriyle belge bazında (`invoice_id`) karşılaştırır.
-* **Yasal KKEG Otomasyonu:** Binek araçlara ait KDV indirim kısıtlamalarını (`GVK 40/5` & `KDVK 30/d` gereği %70 indirim, %30 KKEG) otomatik olarak ayrıştırır ve anomali olarak işaretlemez.
-* **Mükerrer ve İade Yönetimi:** Aynı e-arşiv numarasına sahip farklı satıcı faturalarını doğru gruplar; iade faturalarını ve tevkifat hesaplarını (391.510/511, 191.109 vb.) kusursuz yönetir.
-* **Çift Formatlı Çıktı:** Tek komutla hem ayrıntılı **Excel Denetim Raporu** (`.xlsx`) hem de resmi **e-Beyan Taslak PDF Raporu** üretir.
-* **Sıfır Uyarı Kalitesi:** `ruff` kurallarına tam uyumlu (`0` uyarı) ve `pytest` birim testleriyle (`100%`) güvence altına alınmıştır.
+- **GİB XML – Mizan Mutabakatı:** Standart `191` / `391` hesapları ile e-Fatura / e-Arşiv XML toplamlarını karşılaştırır, eksik veya hatalı kayıtları raporlar.
+- **KDV-2 (7491) Desteği:** Tevkifatlı alış faturalarını (tüzel ve gerçek kişi `cac:Person` satıcılar dahil) ayrıştırarak KDV-2 taslağını hazırlar.
+- **503 / 504 / 510 / 511 & İstisna Takibi:** İlave edilecek KDV ve istisna (`201` vb.) satırlarını otomatik sınıflandırır.
+- **Binek Araç & 950 KKEG Özeti:** `740/760/770/689` binek gider kısıtlaması ile `950` nazım hesap bakiyelerini denetim sekmesinde özetler.
+- **Çift Çıktı:** Tek komutta hem formüllü/düzenlenebilir Excel (`.xlsx`) hem yönetici özeti PDF (`.pdf`) üretir.
 
 ---
 
 ## Kurulum
 
-Projeyi `uv` kullanarak sisteminize veya geliştirme ortamınıza kolayca kurabilirsiniz:
+### 1. Ön Koşullar (`git` ve `uv`)
+
+#### Linux
+**Arch / CachyOS:**
+```bash
+sudo pacman -S git uv
+```
+
+**Ubuntu / Debian / Fedora ve diğerleri:**
+```bash
+curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+```
+*(Kurulum sonrası terminali kapatıp açın veya `source ~/.bashrc` / `source ~/.zshrc` çalıştırın.)*
+
+#### Windows 11 (PowerShell)
+```powershell
+winget install --id Git.Git -e --source winget
+powershell -ExecutionPolicy ByPass -c "irm [https://astral.sh/uv/install.ps1](https://astral.sh/uv/install.ps1) | iex"
+```
+*(Kurulum sonrası PowerShell penceresini kapatıp yeniden açın.)*
+
+---
+
+### 2. Aracı Kurma (Linux & Windows 11)
 
 ```bash
-git clone git@github.com:taragay-mk/kdv_taslak.git
-cd kdv-taslak
-uv sync
+uv tool install git+[https://github.com/taragay-mk/kdv_taslak.git](https://github.com/taragay-mk/kdv_taslak.git)
+```
+
+Doğrulama:
+```bash
+kdv-taslak --help
+```
+
+*(Komut tanınmazsa `uv tool update-shell` çalıştırıp terminali/PowerShell'i yeniden başlatın.)*
+
+---
 
 ## Kullanım
-Çalışma klasörünüzde (mizan, muavin ve GİB XML/ZIP paketlerinin bulunduğu dizin) aşağıdaki komutu çalıştırmanız yeterlidir:
 
-kdv-taslak --dir /yol/til/calisma/klasoru
-doğrudan cli da parametresiz veya çift tıkla da çalışır. o klasörde sadece kaynak dosyalar varsa bu yol da tercih edilebilir.
+1. Firma ve dönem için tek bir klasör oluşturun (ör. `2026-11_FIRMA/`) ve içine aşağıdaki dosyaları koyun:
+   - **Luca Mizan** (`.xlsx` / `.xls`)
+   - **Luca Muavin** (`.xlsx` / `.xls`)
+   - **GİB e-Fatura / e-Arşiv XML'leri** (`.xml` veya `.zip`)
+   - *(Opsiyonel)* Firma özel profil dosyası (`kdv_profil.toml`)
 
-Belirli bir şirkete özel TDHP / hesap eşleştirme kuralları için klasör altına .kdv-taslak.toml profili yerleştirebilirsiniz.
+2. Klasöre girip aracı çalıştırın:
 
-Lisans & Geliştirici
-Bu yazılım TARAGAY BUSINESS SOLUTIONS DOOEL bünyesinde Ahmetcan Tekince tarafından geliştirilmiştir.
-EOF
+   **Linux:**
+   ```bash
+   cd ~/kdv/2026-11_FIRMA
+   kdv-taslak .
+   ```
+
+   **Windows 11 (PowerShell):**
+   ```powershell
+   cd C:\KDV\2026-11_FIRMA
+   kdv-taslak .
+   ```
+
+3. Aynı klasörde iki rapor oluşur:
+   - `{FIRMA}_{DONEM}_KDV1_KDV2_Taslak.xlsx`
+   - `{FIRMA}_{DONEM}_KDV1_KDV2_Taslak.pdf`
+
+---
+
+## Firma Profili (`kdv_profil.toml`)
+
+Özel hesap eşlemeleri veya firma bazlı ayarlar için profil dosyası iki yerden okunur (klasör içi önceliklidir):
+
+- **Dönem klasörü içi:** `./kdv_profil.toml`
+- **Global (Linux):** `~/.config/kdv-taslak/<VKN>.toml`
+- **Global (Windows 11):** `%USERPROFILE%\.config\kdv-taslak\<VKN>.toml`
+
+---
+
+## Güncelleme ve Kaldırma
+
+En son sürüme güncellemek için (Linux & Windows 11):
+```bash
+uv tool install --force --reinstall git+[https://github.com/taragay-mk/kdv_taslak.git](https://github.com/taragay-mk/kdv_taslak.git)
+```
+
+Kaldırmak için:
+```bash
+uv tool uninstall kdv-taslak
+```
+
+---
+
+## Geliştirme
+
+```bash
+git clone [https://github.com/taragay-mk/kdv_taslak.git](https://github.com/taragay-mk/kdv_taslak.git)
+cd kdv_taslak
+uv sync
+uv run pytest -q
+uv run ruff check .
+```
+
+Yerel değişiklikleri CLI aracına yansıtmak için:
+```bash
+uv tool install --force --reinstall .
+```
+
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
