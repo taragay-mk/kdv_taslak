@@ -13,6 +13,45 @@ from .engine import compute_declarations
 from .models import d, fmt_tr, slugify_name
 from .parsers import classify_and_parse_excels, parse_all_zips_auto, parse_previous_kdv_pdf
 from .reporters import build_excel, build_pdf
+from .sap_kdv2 import build_sap_kdv2_excel, collect_kdv2_xmls, detect_sap_fbl3n, parse_sap_fbl3n, reconcile_sap_kdv2
+
+
+def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, console: Console) -> None:
+    sap_data = parse_sap_fbl3n(sap_xlsx, explicit_account=args.sap_hesap)
+    donem = args.donem.strip() or sap_data["period"]
+    xml_invoices, xml_company, xml_warnings = collect_kdv2_xmls(work_dir, donem=donem)
+    sirket = args.sirket.strip() or xml_company or "SAP_FIRMA"
+    if not donem:
+        donem = xml_invoices[0]["issue_date"][:7] if xml_invoices else "DONEM"
+
+    res = reconcile_sap_kdv2(
+        sirket=sirket,
+        donem=donem,
+        xml_invoices=xml_invoices,
+        sap_data=sap_data,
+        base_warnings=xml_warnings,
+    )
+
+    slug = slugify_name(sirket)
+    out_xlsx = work_dir / f"{slug}_{donem}_SAP_KDV2_Taslak.xlsx"
+    build_sap_kdv2_excel(res, out_xlsx)
+
+    tbl = Table(title=f"SAP KDV-2 MUTABAKAT ÖZETİ — {sirket} ({donem})", show_header=True, header_style="bold cyan")
+    tbl.add_column("Kalem", style="bold")
+    tbl.add_column("Tutar (TL)", justify="right")
+    tbl.add_row("Kısmi Tevkifat (GİB XML — Altın Kaynak)", fmt_tr(res["xml_kismi_toplam"]))
+    tbl.add_row("Yurtdışı / XML-Dışı (SAP FBL3N)", fmt_tr(res["sap_xml_disi_toplam"]))
+    tbl.add_row("TOPLAM BEYAN EDİLECEK KDV-2", fmt_tr(res["beyan_toplam"]))
+    tbl.add_row("SAP FBL3N Net Bakiye", fmt_tr(res["sap_net_toplam"]))
+    tbl.add_row("Beyan – SAP Farkı", fmt_tr(res["net_fark"]))
+    tbl.add_row("Önceki Dönem Ödemesi (B1)", fmt_tr(res["payment_total"]))
+    console.print(tbl)
+
+    for w in res["warnings"]:
+        style = "cyan" if w.startswith("BİLGİ") else "yellow"
+        console.print(f"[{style}]• {w}[/{style}]")
+
+    console.print(f"[bold green]✓ Üretildi (SAP KDV-2 Modu):[/bold green] {out_xlsx.name}")
 
 
 def main():
@@ -27,12 +66,18 @@ def main():
     parser.add_argument(
         "--sifir-devir", action="store_true", help="Önceki dönem devreden KDV sıfırsa zorunlu onay bayrağı"
     )
+    parser.add_argument("--sap-hesap", default="", help="SAP FBL3N KDV-2 Alternative Account No. override")
     args = parser.parse_args()
 
     console = Console()
     work_dir = Path(args.dir).resolve()
 
     try:
+        sap_xlsx = detect_sap_fbl3n(work_dir)
+        if sap_xlsx is not None:
+            _run_sap_kdv2(work_dir, sap_xlsx, args, console)
+            return
+
         pdf_period, prev_devir, pdf_title, pdf_vkn, pdf_fname = parse_previous_kdv_pdf(work_dir, args.sifir_devir)
         mizan, muavin, excel_title, excel_period, excel_notes = classify_and_parse_excels(work_dir)
         sirket = args.sirket.strip() or pdf_title or excel_title or "ŞİRKET"
