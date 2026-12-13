@@ -330,6 +330,8 @@ def _write_fis_sheet(wb: openpyxl.Workbook, data: dict) -> None:
 def _write_mutabakat_sheet(wb: openpyxl.Workbook, data: dict) -> None:
     ws6 = wb.create_sheet("6_Mutabakat_ve_Denetim")
     ws6.append(["Denetim Kontrolü", "Kaynak 1 (TL)", "Kaynak 2 (TL)", "Fark (TL)", "Durum / Açıklama"])
+    sirket_label = data.get("sirket_unvan_vkn") or data["sirket"]
+    ws6.append(["Mükellef / Dönem", None, None, None, f"{sirket_label} — Dönem: {data['donem']}"])
     ws6.append(
         [
             "NİHAİ DENETİM KARARI (XML vs XML DIŞI)",
@@ -801,7 +803,7 @@ def _append_pdf_istisna(story: list, data: dict, sec_style: ParagraphStyle, font
 
 def build_pdf(data: dict, out_path: Path) -> None:
     font_name, bold_name = register_tr_font()
-    safe_sirket = xml_escape(data["sirket"])
+    safe_sirket = xml_escape(data.get("sirket_unvan_vkn") or data["sirket"])
     safe_donem = xml_escape(data["donem"])
 
     doc = SimpleDocTemplate(
@@ -846,6 +848,10 @@ def build_pdf(data: dict, out_path: Path) -> None:
     _append_pdf_kdv1(story, data, sec_style, font_name, bold_name)
     story.append(PageBreak())
     story.append(Paragraph(f"KDV-1 TEVKİFAT EK LİSTESİ & KDV-2 BEYANNAME TASLAĞI ({safe_donem})", title_style))
+    story.append(
+        Paragraph(f"<b>Mükellef:</b> {safe_sirket} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Dönem:</b> {safe_donem}", norm_style)
+    )
+    story.append(Spacer(1, 2 * mm))
     _append_pdf_tevkifat(story, data, sec_style, font_name, bold_name)
     _append_pdf_kdv2(story, data, sec_style, font_name, bold_name)
     _append_pdf_istisna(story, data, sec_style, font_name, bold_name)

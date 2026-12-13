@@ -13,7 +13,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from .date_audit import build_date_audit_rows, write_date_audit_sheet
-from .models import d
+from .models import d, format_company_with_vkn
 from .parsers import parse_raw_xml
 
 ZERO = Decimal("0.00")
@@ -218,10 +218,11 @@ def _read_all_xml_docs(work_dir: Path) -> tuple[list[dict[str, Any]], list[str]]
     return raw_docs, warnings
 
 
-def _filter_tevkifat_invs(raw_docs: list[dict[str, Any]], donem: str) -> tuple[list[dict[str, Any]], str]:
+def _filter_tevkifat_invs(raw_docs: list[dict[str, Any]], donem: str) -> tuple[list[dict[str, Any]], str, str]:
     seen: set[str] = set()
     tevkifat_invs: list[dict[str, Any]] = []
     customer_names: dict[str, int] = defaultdict(int)
+    customer_vkns: dict[str, int] = defaultdict(int)
 
     for inv in raw_docs:
         w_amt = inv.get("withholding_amount_try", ZERO)
@@ -236,17 +237,20 @@ def _filter_tevkifat_invs(raw_docs: list[dict[str, Any]], donem: str) -> tuple[l
         tevkifat_invs.append(inv)
         if inv.get("customer_name"):
             customer_names[inv["customer_name"]] += 1
+        if inv.get("customer_vkn"):
+            customer_vkns[inv["customer_vkn"]] += 1
 
     detected_company = max(customer_names, key=lambda k: customer_names[k]) if customer_names else ""
+    detected_vkn = max(customer_vkns, key=lambda k: customer_vkns[k]) if customer_vkns else ""
     tevkifat_invs.sort(key=lambda x: (x.get("issue_date", ""), x.get("invoice_id", "")))
-    return tevkifat_invs, detected_company
+    return tevkifat_invs, detected_company, detected_vkn
 
 
-def collect_kdv2_xmls(work_dir: Path, donem: str = "") -> tuple[list[dict[str, Any]], str, list[str]]:
+def collect_kdv2_xmls(work_dir: Path, donem: str = "") -> tuple[list[dict[str, Any]], str, str, list[str]]:
     """Klasördeki tüm .xml ve .zip dosyalarından tevkifatlı (KDV-2) alış XML'lerini toplar."""
     raw_docs, warnings = _read_all_xml_docs(work_dir)
-    tevkifat_invs, detected_company = _filter_tevkifat_invs(raw_docs, donem)
-    return tevkifat_invs, detected_company, warnings
+    tevkifat_invs, detected_company, detected_vkn = _filter_tevkifat_invs(raw_docs, donem)
+    return tevkifat_invs, detected_company, detected_vkn, warnings
 
 
 def reconcile_sap_kdv2(
@@ -256,6 +260,7 @@ def reconcile_sap_kdv2(
     sap_data: dict[str, Any],
     base_warnings: list[str] | None = None,
     use_utc: bool = False,
+    vkn: str = "",
 ) -> dict[str, Any]:
     """GİB XML'i altın kaynak kabul ederek SAP FBL3N ile satır bazlı KDV-2 mutabakatı yapar."""
     sap_entries = sap_data["entries_by_ref"]
@@ -313,6 +318,8 @@ def reconcile_sap_kdv2(
 
     return {
         "sirket": sirket,
+        "vkn": vkn,
+        "sirket_unvan_vkn": format_company_with_vkn(sirket, vkn),
         "donem": donem,
         "sap_file": sap_data["source_file"],
         "sap_account": sap_data["target_account"],
@@ -356,7 +363,7 @@ def _write_ozet_sheet(wb: openpyxl.Workbook, res: dict[str, Any], styles: dict[s
     ozet_rows = [
         (
             "Şirket / Dönem",
-            f"{res['sirket']} — {res['donem']}",
+            f"{res.get('sirket_unvan_vkn') or res['sirket']} — {res['donem']}",
             f"SAP Dosya: {res['sap_file']} ({res['sap_account']})",
         ),
         (

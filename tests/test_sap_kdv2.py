@@ -225,7 +225,7 @@ def test_sap_fbl3n_parse_and_reconcile(tmp_path: Path):
         },
     ]
 
-    res = reconcile_sap_kdv2("TEST A.S.", "2026-10", xml_invs, sap)
+    res = reconcile_sap_kdv2("TEST A.S.", "2026-10", xml_invs, sap, vkn="9876543210")
     assert len(res["missing_in_sap"]) == 1
     assert res["missing_in_sap"][0]["invoice_id"] == "FT22026000000099"
     assert len(res["sap_only"]) == 1
@@ -236,3 +236,6 @@ def test_sap_fbl3n_parse_and_reconcile(tmp_path: Path):
     out_xlsx = tmp_path / "out.xlsx"
     build_sap_kdv2_excel(res, out_xlsx)
     assert out_xlsx.exists()
+
+    wb_out = openpyxl.load_workbook(out_xlsx)
+    assert "TEST A.S. (9876543210)" in str(wb_out["1_KDV2_Ozet"]["B2"].value)

@@ -43,7 +43,9 @@ _GIDEN_LATE_FONT = Font(name="Calibri", size=10, bold=True, color="9C0006")
 _GELEN_LATE_FILL = PatternFill("solid", fgColor="FFEB9C")
 _GELEN_LATE_FONT = Font(name="Calibri", size=10, bold=True, color="9C6500")
 _THIN = Side(border_style="thin", color="BFBFBF")
+_SPLIT_BOTTOM = Side(border_style="medium", color="1F4E78")
 _BORDER = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)
+_SPLIT_BORDER = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_SPLIT_BOTTOM)
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,8 +238,13 @@ def write_date_audit_sheet(wb: openpyxl.Workbook, rows: list[DateAuditRow]) -> N
 
     for r_idx, xl_row in enumerate(ws.iter_rows(), start=1):
         audit_row = rows[r_idx - 2] if r_idx >= 2 else None
+        next_audit_row = rows[r_idx - 1] if 2 <= r_idx <= len(rows) else None
+        is_direction_split = (
+            audit_row is not None and next_audit_row is not None and audit_row.yon != next_audit_row.yon
+        )
+        row_border = _SPLIT_BORDER if is_direction_split else _BORDER
         for c_idx, cell in enumerate(xl_row, start=1):
-            cell.border = _BORDER
+            cell.border = row_border
             if r_idx == 1:
                 cell.fill = _HDR_FILL
                 cell.font = _HDR_FONT

@@ -25,20 +25,18 @@ from .models import (
     tr_lower,
 )
 
-_SKIP_MUAVIN_KEYWORDS = (
+_SKIP_MUAVIN_ALWAYS = (
     "nakli yekün",
     "nakli yekun",
     "genel toplam",
-    "devir",
-    "açılış",
-    "acilis",
     "kdv tahakkuk",
     "kdv mahsub",
 )
+_OPENING_CLOSING_TYPES = {"açılış", "acilis", "kapanış", "kapanis", "devir"}
 
 
 def _select_kdv_pdf(work_dir: Path) -> tuple[Path | None, str]:
-    pdfs = [p for p in sorted(work_dir.glob("*.[pP][dD][fF]")) if "Taslak_Beyanname" not in p.name]
+    pdfs = [p for p in sorted(work_dir.glob("*.[pP][dD][fF]")) if "Taslak" not in p.name]
     if not pdfs:
         return None, ""
     for p in pdfs:
@@ -90,8 +88,12 @@ def parse_previous_kdv_pdf(work_dir: Path, allow_zero_devir: bool) -> tuple[str,
             "Klasörde önceki aya ait onaylı KDV-1 beyanname PDF'i bulunamadı! (--allow-zero-devir verilmedi)"
         )
     devir_val = _extract_devir_from_pdf(full_text, selected_pdf.name, allow_zero_devir)
-    vkn_match = re.search(r"(?:Vergi\s+Kimlik\s+Numaras[ıi]|VKN|TCKN)\s*[:\-]?\s*(\d{10,11})", full_text, re.I)
-    unvan_match = re.search(r"(?:Soyad[ıi]\s*\(Unvan[ıi]\)|Unvan[ıi])\s*[:\-]?\s*([^\n]+)", full_text, re.I)
+    vkn_match = re.search(r"(?:Vergi\s+Kimlik\s+(?:Numaras[ıi]|No)|VKN|TCKN)\s*[:\-]?\s*(\d{10,11})", full_text, re.I)
+    unvan_match = re.search(
+        r"(?:Ad[ıi]\s+Soyad[ıi]\s*/\s*[ÜU]nvan[ıi]|Soyad[ıi]\s*\([ÜU]nvan[ıi]\)|[ÜU]nvan[ıi])\s*[:\-]?\s*([^\n]+)",
+        full_text,
+        re.I,
+    )
     pdf_vkn = vkn_match.group(1) if vkn_match else ""
     pdf_unvan = unvan_match.group(1).strip() if unvan_match else ""
     pdf_period = _extract_pdf_period(full_text, selected_pdf.name)
@@ -221,6 +223,8 @@ def _update_muavin_col_map(row_low: list[str], m_cols: dict[str, int]) -> None:
     for idx, s in enumerate(row_low):
         if "tarih" in s and "date" not in m_cols:
             m_cols["date"] = idx
+        elif ("tip" in s or "tür" in s or "tur" in s) and "type" not in m_cols:
+            m_cols["type"] = idx
         elif ("belge" in s or "evrak" in s or "fatura" in s) and "no" in s and "doc" not in m_cols:
             m_cols["doc"] = idx
         elif ("açıklama" in s or "aciklama" in s) and "desc" not in m_cols:
@@ -253,8 +257,33 @@ def _parse_muavin_amounts(row: tuple, m_cols: dict[str, int]) -> tuple[Decimal, 
     return borc_val, alacak_val
 
 
+def _extract_muavin_account_header(row: tuple) -> tuple[str, str] | None:
+    has_currency_col = len(row) > 4 and str(row[4] or "").strip().upper() in ("TL", "TRY", "USD", "EUR", "GBP")
+    for fc in [str(v).strip() for v in row if v is not None][:4]:
+        dotted = re.match(r"^(\d{3}(?:\.\d+)+)(?:\s*-\s*|\s+|$)(.*)$", fc)
+        if dotted:
+            return dotted.group(1), dotted.group(2).strip(" -")
+        if has_currency_col:
+            plain = re.match(r"^(\d{3}(?:\.\d+)*)(?:\s*-\s*|\s+|$)(.*)$", fc)
+            if plain:
+                return plain.group(1), plain.group(2).strip(" -")
+    return None
+
+
+def _is_skipped_muavin_row(desc_low: str, tip_low: str, has_doc_no: bool) -> bool:
+    if any(k in desc_low for k in _SKIP_MUAVIN_ALWAYS):
+        return True
+    if not has_doc_no:
+        if tip_low in _OPENING_CLOSING_TYPES:
+            return True
+        if re.search(r"\b(?:açılış|acilis|kapanış|kapanis)\b|(?:dönem\s+başı|devir\s+fişi|devir\s+fisi)", desc_low):
+            return True
+    return False
+
+
 def _parse_muavin_sheet(ws, detected_period: str, muavin: list[MuavinRow]) -> None:
     current_acc = ""
+    current_acc_name = ""
     m_cols: dict[str, int] = {}
     for row in ws.iter_rows(values_only=True):
         row_low = [tr_lower(str(c).strip()) if c is not None else "" for c in row]
@@ -269,14 +298,12 @@ def _parse_muavin_sheet(ws, detected_period: str, muavin: list[MuavinRow]) -> No
         row_dates = [parse_excel_date(v) for v in row]
         valid_dates = [dt_s for dt_s in row_dates if dt_s]
         if not valid_dates:
-            for fc in [str(v).strip() for v in row if v is not None][:4]:
-                acc_match = re.match(r"^((?:190|191|391|360)(?:\.\d+)*)(?:\s|$|-)", fc)
-                if acc_match:
-                    current_acc = acc_match.group(1)
-                    break
+            hdr = _extract_muavin_account_header(row)
+            if hdr is not None:
+                current_acc, current_acc_name = hdr
             continue
 
-        if not current_acc:
+        if not current_acc or not current_acc.startswith(("190", "191", "391", "360")):
             continue
         d_idx = m_cols.get("date", -1)
         row_date = row_dates[d_idx] if 0 <= d_idx < len(row_dates) and row_dates[d_idx] else valid_dates[0]
@@ -285,7 +312,14 @@ def _parse_muavin_sheet(ws, detected_period: str, muavin: list[MuavinRow]) -> No
 
         cells = [str(v).strip() for v in row if v is not None and not isinstance(v, (dt.datetime, dt.date))]
         desc = " ".join(cells)
-        if any(k in tr_lower(desc) for k in _SKIP_MUAVIN_KEYWORDS):
+        doc_idx = m_cols.get("doc", -1)
+        raw_doc = str(row[doc_idx]).strip() if 0 <= doc_idx < len(row) and row[doc_idx] is not None else ""
+        doc_match = re.search(r"(?<![A-Z0-9])[A-Z0-9]{3}20[0-9]{2}[0-9]{9}(?![A-Z0-9])", f"{raw_doc} {desc}")
+        doc_no = doc_match.group(0) if doc_match else ""
+
+        tip_idx = m_cols.get("type", 1)
+        tip_low = tr_lower(str(row[tip_idx]).strip()) if 0 <= tip_idx < len(row) and row[tip_idx] is not None else ""
+        if _is_skipped_muavin_row(tr_lower(desc), tip_low, bool(doc_no)):
             continue
 
         borc_val, alacak_val = _parse_muavin_amounts(row, m_cols)
@@ -294,20 +328,16 @@ def _parse_muavin_sheet(ws, detected_period: str, muavin: list[MuavinRow]) -> No
         if row_amt == Decimal("0.00"):
             continue
 
-        doc_idx = m_cols.get("doc", -1)
-        raw_doc = str(row[doc_idx]).strip() if 0 <= doc_idx < len(row) and row[doc_idx] is not None else ""
-        doc_match = re.search(r"(?<![A-Z0-9])[A-Z0-9]{3}20[0-9]{2}[0-9]{9}(?![A-Z0-9])", f"{raw_doc} {desc}")
-        doc_no = doc_match.group(0) if doc_match else ""
         desc_idx = m_cols.get("desc", -1)
         desc_txt = str(row[desc_idx]).strip() if 0 <= desc_idx < len(row) and row[desc_idx] is not None else desc
-        muavin.append(MuavinRow(current_acc, doc_no, row_amt, not bool(doc_no), desc_txt[:80]))
+        muavin.append(MuavinRow(current_acc, doc_no, row_amt, not bool(doc_no), desc_txt[:80], current_acc_name))
 
 
 def classify_and_parse_excels(work_dir: Path) -> tuple[dict[str, MizanRow], list[MuavinRow], str, str, list[str]]:
     excels = [
         p
         for p in sorted(work_dir.glob("*.[xX][lL][sS][xX]"))
-        if "eBeyan_Taslak" not in p.name and not p.name.startswith("~$")
+        if "Taslak" not in p.name and not p.name.startswith("Fatura_Ozet_Raporu_") and not p.name.startswith("~$")
     ]
     ordered_excels = sorted(excels, key=lambda p: 0 if "mizan" in tr_lower(p.name) else 1)
     mizan: dict[str, MizanRow] = {}

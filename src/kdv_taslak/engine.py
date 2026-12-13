@@ -5,7 +5,15 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from .config import DEFAULT_CHART_CONFIG
 from .date_audit import build_date_audit_rows
-from .models import InvoiceItem, MizanRow, MuavinRow, fmt_tr, month_end_date_tr, tr_lower
+from .models import (
+    InvoiceItem,
+    MizanRow,
+    MuavinRow,
+    fmt_tr,
+    format_company_with_vkn,
+    month_end_date_tr,
+    tr_lower,
+)
 
 _ATIK_KEYWORDS = (
     "araç satış",
@@ -943,6 +951,64 @@ def _audit_mizan_binek_kkeg(ledger: MizanLedger, audit_warnings: list[str]) -> N
     audit_warnings.append(f"BİLGİ (Mizan Binek/KKEG — UTTS/Fiş Dahil): {' | '.join(parts)}")
 
 
+def _fill_missing_kdv_from_muavin(
+    mizan: dict[str, MizanRow],
+    muavin: list[MuavinRow],
+    invoices: list[InvoiceItem],
+    audit_warnings: list[str],
+) -> MizanLedger:
+    """Mizanda 191/391 satırı yoksa (ör. 6-8 gelir tablosu mizanı), dönem hareketlerini muavinden türetir."""
+    effective_mizan = dict(mizan)
+    for prefix, is_credit_normal, default_label, direction_check in (
+        ("391", True, "Hesaplanan KDV", "GIDEN"),
+        ("191", False, "İndirilecek KDV", "GELEN"),
+    ):
+        has_in_mizan = any(k == prefix or k.startswith(prefix + ".") for k in effective_mizan)
+        if has_in_mizan:
+            continue
+        acc_totals: dict[str, Decimal] = {}
+        acc_names: dict[str, str] = {}
+        for r in muavin:
+            if not (r.account_code == prefix or r.account_code.startswith(prefix + ".")):
+                continue
+            acc_totals[r.account_code] = acc_totals.get(r.account_code, Decimal("0.00")) + r.amount
+            if r.account_name and r.account_code not in acc_names:
+                acc_names[r.account_code] = r.account_name
+
+        added = 0
+        for code in sorted(acc_totals):
+            amt = acc_totals[code].quantize(Decimal("0.01"))
+            if amt == Decimal("0.00"):
+                continue
+            if is_credit_normal:
+                borc = max(Decimal("0.00"), -amt)
+                alacak = max(Decimal("0.00"), amt)
+            else:
+                borc = max(Decimal("0.00"), amt)
+                alacak = max(Decimal("0.00"), -amt)
+            effective_mizan[code] = MizanRow(
+                code=code,
+                name=acc_names.get(code) or f"{code} {default_label}",
+                borc=borc,
+                alacak=alacak,
+                borc_bakiye=borc,
+                alacak_bakiye=alacak,
+            )
+            added += 1
+
+        if added:
+            audit_warnings.append(
+                f"BİLGİ (Muavin Tamamlama - {prefix}): Mizanda {prefix} hesabı bulunmadığından "
+                f"{added} alt hesap dönem hareketi muavin defterden türetildi."
+            )
+        elif any(i.direction == direction_check and i.kdv_total_try > Decimal("0.00") for i in invoices):
+            audit_warnings.append(
+                f"UYARI ({prefix} Eksik): Ne mizanda ne de muavin defterde {prefix} KDV hesabı bulundu! "
+                "Yalnızca 6xx-7xx gelir tablosu mizanı verilmiş olabilir."
+            )
+    return MizanLedger(effective_mizan)
+
+
 def compute_declarations(
     sirket: str,
     donem: str,
@@ -955,10 +1021,11 @@ def compute_declarations(
     base_warnings: list[str],
     chart_cfg: dict | None = None,
     use_utc: bool = False,
+    vkn: str = "",
 ) -> dict:
     cfg = chart_cfg or DEFAULT_CHART_CONFIG
     audit_warnings: list[str] = list(base_warnings)
-    ledger = MizanLedger(mizan)
+    ledger = _fill_missing_kdv_from_muavin(mizan, muavin, invoices, audit_warnings)
 
     kdv2_saticilar, kdv2_matrah_xml, kdv2_odenecek = _compute_kdv2(ledger, invoices, donem, cfg, audit_warnings)
     out = _compute_kdv1_output(ledger, muavin, invoices, cfg, audit_warnings)
@@ -1019,6 +1086,8 @@ def compute_declarations(
 
     return {
         "sirket": sirket,
+        "vkn": vkn,
+        "sirket_unvan_vkn": format_company_with_vkn(sirket, vkn),
         "donem": donem,
         "prev_devir": prev_devir,
         "mizan_190": mizan_190,

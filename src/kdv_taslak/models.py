@@ -84,6 +84,18 @@ def slugify_name(name: str) -> str:
     return s[:45] if s else "SIRKET"
 
 
+def format_company_with_vkn(sirket: str, vkn: str = "") -> str:
+    clean_name = (sirket or "").strip()
+    clean_vkn = (vkn or "").strip()
+    if not clean_vkn:
+        return clean_name
+    if not clean_name:
+        return f"({clean_vkn})"
+    if clean_vkn in clean_name:
+        return clean_name
+    return f"{clean_name} ({clean_vkn})"
+
+
 def prev_period_str(period: str) -> str:
     y, m = map(int, period.split("-"))
     return f"{y - 1}-12" if m == 1 else f"{y}-{m - 1:02d}"
@@ -99,9 +111,13 @@ def parse_excel_date(cell_val) -> str:
     if isinstance(cell_val, (dt.datetime, dt.date)):
         return cell_val.strftime("%Y-%m-%d")
     if isinstance(cell_val, str):
-        m = re.search(r"(\d{2})[\./-](\d{2})[\./-](20\d{2})", cell_val.strip())
-        if m:
-            return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+        s = cell_val.strip()
+        m_dmy = re.fullmatch(r"(\d{2})[\./-](\d{2})[\./-](20\d{2})(?:\s+\d{2}:\d{2}(?::\d{2})?)?", s)
+        if m_dmy:
+            return f"{m_dmy.group(3)}-{m_dmy.group(2)}-{m_dmy.group(1)}"
+        m_ymd = re.fullmatch(r"(20\d{2})[\./-](\d{2})[\./-](\d{2})(?:\s+\d{2}:\d{2}(?::\d{2})?)?", s)
+        if m_ymd:
+            return f"{m_ymd.group(1)}-{m_ymd.group(2)}-{m_ymd.group(3)}"
     return ""
 
 
@@ -155,3 +171,4 @@ class MuavinRow:
     amount: Decimal
     is_non_xml_doc: bool
     desc: str
+    account_name: str = ""

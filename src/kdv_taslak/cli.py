@@ -20,7 +20,7 @@ from .sap_kdv2 import build_sap_kdv2_excel, collect_kdv2_xmls, detect_sap_fbl3n,
 def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, console: Console) -> None:
     sap_data = parse_sap_fbl3n(sap_xlsx, explicit_account=args.sap_hesap)
     donem = args.donem.strip() or sap_data["period"]
-    xml_invoices, xml_company, xml_warnings = collect_kdv2_xmls(work_dir, donem=donem)
+    xml_invoices, xml_company, xml_vkn, xml_warnings = collect_kdv2_xmls(work_dir, donem=donem)
     sirket = args.sirket.strip() or xml_company or "SAP_FIRMA"
     if not donem:
         donem = xml_invoices[0]["issue_date"][:7] if xml_invoices else "DONEM"
@@ -32,13 +32,18 @@ def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, cons
         sap_data=sap_data,
         base_warnings=xml_warnings,
         use_utc=args.utc,
+        vkn=xml_vkn,
     )
 
     slug = slugify_name(sirket)
     out_xlsx = work_dir / f"{slug}_{donem}_SAP_KDV2_Taslak.xlsx"
     build_sap_kdv2_excel(res, out_xlsx)
 
-    tbl = Table(title=f"SAP KDV-2 MUTABAKAT ÖZETİ — {sirket} ({donem})", show_header=True, header_style="bold cyan")
+    tbl = Table(
+        title=f"SAP KDV-2 MUTABAKAT ÖZETİ — {res['sirket_unvan_vkn']} ({donem})",
+        show_header=True,
+        header_style="bold cyan",
+    )
     tbl.add_column("Kalem", style="bold")
     tbl.add_column("Tutar (TL)", justify="right")
     tbl.add_row("Kısmi Tevkifat (GİB XML — Altın Kaynak)", fmt_tr(res["xml_kismi_toplam"]))
@@ -86,7 +91,7 @@ def main():
             _run_sap_kdv2(work_dir, sap_xlsx, args, console)
             return
 
-        pdf_period, prev_devir, pdf_title, pdf_vkn, pdf_fname = parse_previous_kdv_pdf(work_dir, args.sifir_devir)
+        pdf_fname, prev_devir, pdf_vkn, pdf_title, pdf_period = parse_previous_kdv_pdf(work_dir, args.sifir_devir)
         mizan, muavin, excel_title, excel_period, excel_notes = classify_and_parse_excels(work_dir)
         sirket = args.sirket.strip() or pdf_title or excel_title or "ŞİRKET"
         donem = args.donem.strip() or excel_period or pdf_period
@@ -94,12 +99,13 @@ def main():
             raise RuntimeError("Beyanname dönemi (YYYY-AA) otomatik belirlenemedi; --donem YYYY-AA belirtin.")
 
         chart_cfg = load_company_config(vkn=pdf_vkn, work_dir=work_dir)
-        invoices, zip_period, xml_vkn, xml_title, zip_notes, _ = parse_all_zips_auto(work_dir, pdf_vkn, donem)
+        invoices, xml_vkn, xml_title, zip_period, hard_errors, zip_notes = parse_all_zips_auto(work_dir, pdf_vkn, donem)
         if not args.sirket.strip() and xml_title and len(xml_title) > len(sirket):
             sirket = xml_title
 
+        vkn = xml_vkn or pdf_vkn
         pos_override = d(args.pos, "--pos") if args.pos.strip() else None
-        base_warnings = [*excel_notes, *zip_notes]
+        base_warnings = [*excel_notes, *hard_errors, *zip_notes]
         data = compute_declarations(
             sirket=sirket,
             donem=donem,
@@ -112,6 +118,7 @@ def main():
             base_warnings=base_warnings,
             chart_cfg=chart_cfg,
             use_utc=args.utc,
+            vkn=vkn,
         )
 
         slug = slugify_name(sirket)
@@ -120,7 +127,11 @@ def main():
         build_excel(data, out_xlsx)
         build_pdf(data, out_pdf)
 
-        tbl = Table(title=f"KDV DENETİM ÖZETİ — {sirket} ({donem})", show_header=True, header_style="bold cyan")
+        tbl = Table(
+            title=f"KDV DENETİM ÖZETİ — {data['sirket_unvan_vkn']} ({donem})",
+            show_header=True,
+            header_style="bold cyan",
+        )
         tbl.add_column("Kalem", style="bold")
         tbl.add_column("Tutar (TL)", justify="right")
         tbl.add_row("Toplam Hesaplanan KDV (391)", fmt_tr(data["toplam_hesaplanan_kdv"]))

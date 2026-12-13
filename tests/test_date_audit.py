@@ -181,6 +181,8 @@ def test_kdv_engine_date_audit_and_excel_sheet(tmp_path: Path) -> None:
     assert ws["A2"].font.bold is True
     assert ws["A2"].font.color.rgb.endswith("9C0006")
     assert ws["A2"].fill.fgColor.rgb.endswith("FFC7CE")
+    assert ws["A2"].border.bottom.style == "medium"
+    assert ws["F2"].border.bottom.style == "medium"
 
     assert ws["A3"].value == "Gelen"
     assert ws["E3"].value == 11
@@ -188,6 +190,7 @@ def test_kdv_engine_date_audit_and_excel_sheet(tmp_path: Path) -> None:
     assert ws["A3"].font.bold is True
     assert ws["A3"].font.color.rgb.endswith("9C6500")
     assert ws["A3"].fill.fgColor.rgb.endswith("FFEB9C")
+    assert ws["A3"].border.bottom.style == "thin"
 
     # Terminal tables smoke check
     buf = io.StringIO()

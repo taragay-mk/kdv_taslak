@@ -390,3 +390,49 @@ def test_xml_muavin_tutar_farki_dedektifi():
     )
     assert res["xml_kaynakli_191_fark"] == Decimal("0.00")
     assert any("191 BİNEK ARAÇ %30 KKEG" in row[0] and row[2] == "FAT2026000000999" for row in res["fark_faturalar"])
+
+
+def test_company_vkn_in_generated_excel_and_pdf(tmp_path: Path):
+    import openpyxl
+    import pypdf
+
+    from kdv_taslak.reporters import build_excel, build_pdf
+
+    mizan = _mizan_dict(
+        [
+            MizanRow(
+                "391.01.20",
+                "%20 Hesaplanan KDV",
+                Decimal("0.00"),
+                Decimal("2000.00"),
+                Decimal("0.00"),
+                Decimal("2000.00"),
+            )
+        ]
+    )
+    res = compute_declarations(
+        sirket="ÖRNEK SANAYİ A.Ş.",
+        donem="2026-10",
+        prev_devir=Decimal("0.00"),
+        mizan=mizan,
+        muavin=[],
+        invoices=[],
+        kdv2_odenmedi=False,
+        pos_override=None,
+        base_warnings=[],
+        vkn="9876543210",
+    )
+    assert res["sirket_unvan_vkn"] == "ÖRNEK SANAYİ A.Ş. (9876543210)"
+
+    xlsx_path = tmp_path / "taslak.xlsx"
+    pdf_path = tmp_path / "taslak.pdf"
+    build_excel(res, xlsx_path)
+    build_pdf(res, pdf_path)
+
+    wb = openpyxl.load_workbook(xlsx_path)
+    ws6 = wb["6_Mutabakat_ve_Denetim"]
+    assert "ÖRNEK SANAYİ A.Ş. (9876543210)" in str(ws6["E2"].value)
+
+    reader = pypdf.PdfReader(str(pdf_path))
+    pdf_text = "\n".join((page.extract_text() or "") for page in reader.pages)
+    assert "ÖRNEK SANAYİ A.Ş. (9876543210)" in pdf_text
