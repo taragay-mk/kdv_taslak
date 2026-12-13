@@ -9,6 +9,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from .config import load_company_config
+from .date_audit import print_date_audit_tables
 from .engine import compute_declarations
 from .models import d, fmt_tr, slugify_name
 from .parsers import classify_and_parse_excels, parse_all_zips_auto, parse_previous_kdv_pdf
@@ -30,6 +31,7 @@ def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, cons
         xml_invoices=xml_invoices,
         sap_data=sap_data,
         base_warnings=xml_warnings,
+        use_utc=args.utc,
     )
 
     slug = slugify_name(sirket)
@@ -51,6 +53,7 @@ def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, cons
         style = "cyan" if w.startswith("BİLGİ") else "yellow"
         console.print(f"[{style}]• {w}[/{style}]")
 
+    print_date_audit_tables(console, res["fatura_tarih_kontrol"], use_utc=args.utc)
     console.print(f"[bold green]✓ Üretildi (SAP KDV-2 Modu):[/bold green] {out_xlsx.name}")
 
 
@@ -67,6 +70,11 @@ def main():
         "--sifir-devir", action="store_true", help="Önceki dönem devreden KDV sıfırsa zorunlu onay bayrağı"
     )
     parser.add_argument("--sap-hesap", default="", help="SAP FBL3N KDV-2 Alternative Account No. override")
+    parser.add_argument(
+        "--utc",
+        action="store_true",
+        help="SigningTime değerini Europe/Istanbul (UTC+3) yerine UTC olarak gösterir",
+    )
     args = parser.parse_args()
 
     console = Console()
@@ -103,6 +111,7 @@ def main():
             pos_override=pos_override,
             base_warnings=base_warnings,
             chart_cfg=chart_cfg,
+            use_utc=args.utc,
         )
 
         slug = slugify_name(sirket)
@@ -133,6 +142,7 @@ def main():
             style = "cyan" if w.startswith("BİLGİ") else "yellow"
             console.print(f"[{style}]• {w}[/{style}]")
 
+        print_date_audit_tables(console, data["fatura_tarih_kontrol"], use_utc=args.utc)
         console.print(f"[bold green]✓ Üretildi:[/bold green] {out_xlsx.name} | {out_pdf.name}")
     except Exception as exc:
         console.print(f"[bold red]İŞLEM DURDURULDU:[/bold red] {exc}")

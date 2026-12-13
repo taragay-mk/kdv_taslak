@@ -134,6 +134,8 @@ class InvoiceItem:
     withholding_amount_try: Decimal
     item_names: str = ""
     kdv_lines: list[TaxLine] = field(default_factory=list)
+    issue_time: str = ""
+    signing_time: str = ""
 
 
 @dataclass

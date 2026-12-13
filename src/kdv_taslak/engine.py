@@ -4,6 +4,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 
 from .config import DEFAULT_CHART_CONFIG
+from .date_audit import build_date_audit_rows
 from .models import InvoiceItem, MizanRow, MuavinRow, fmt_tr, month_end_date_tr, tr_lower
 
 _ATIK_KEYWORDS = (
@@ -953,6 +954,7 @@ def compute_declarations(
     pos_override: Decimal | None,
     base_warnings: list[str],
     chart_cfg: dict | None = None,
+    use_utc: bool = False,
 ) -> dict:
     cfg = chart_cfg or DEFAULT_CHART_CONFIG
     audit_warnings: list[str] = list(base_warnings)
@@ -969,6 +971,18 @@ def compute_declarations(
     )
 
     _audit_mizan_binek_kkeg(ledger, audit_warnings)
+    fatura_tarih_kontrol = build_date_audit_rows(invoices, use_utc=use_utc)
+    giden_gec = sum(1 for r in fatura_tarih_kontrol if r.is_late and r.yon == "Giden")
+    gelen_gec = sum(1 for r in fatura_tarih_kontrol if r.is_late and r.yon == "Gelen")
+    if giden_gec:
+        audit_warnings.append(
+            f"VUK m. 231/5 UYARI: {giden_gec} adet GİDEN fatura 7 günlük süreden sonra imzalanmış "
+            "(>7 Gün - İnceleme Riski)."
+        )
+    if gelen_gec:
+        audit_warnings.append(
+            f"BİLGİ (VUK m. 231/5): {gelen_gec} adet GELEN fatura satıcı tarafından 7 günden geç imzalanmış."
+        )
 
     mizan_190_leaves = [r for r in ledger.leaves("190") if (r.borc - r.alacak) != Decimal("0.00")]
     mizan_190 = sum((r.borc - r.alacak for r in mizan_190_leaves), Decimal("0.00")).quantize(Decimal("0.01"))
@@ -1055,4 +1069,5 @@ def compute_declarations(
         "xml_kaynakli_191_fark": xml_fark_191,
         "fis_satirlari": fis_satirlari,
         "audit_warnings": audit_warnings,
+        "fatura_tarih_kontrol": fatura_tarih_kontrol,
     }

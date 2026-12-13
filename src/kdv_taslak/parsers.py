@@ -410,6 +410,21 @@ def _extract_kdv_and_withholding(
     return kdv_lines, kdv_total_try, w_pct, w_code, w_amt_try
 
 
+def _extract_signing_time(root: ET.Element) -> str:
+    for el in root.iter():
+        tag = el.tag.split("}", 1)[-1] if "}" in el.tag else el.tag
+        if tag == "SignedSignatureProperties":
+            for child in el.iter():
+                ctag = child.tag.split("}", 1)[-1] if "}" in child.tag else child.tag
+                if ctag == "SigningTime" and child.text and child.text.strip():
+                    return child.text.strip()
+    for el in root.iter():
+        tag = el.tag.split("}", 1)[-1] if "}" in el.tag else el.tag
+        if tag == "SigningTime" and el.text and el.text.strip():
+            return el.text.strip()
+    return ""
+
+
 def parse_raw_xml(xml_bytes: bytes, source_name: str) -> tuple[dict | None, str | None]:
     if len(xml_bytes) > MAX_XML_BYTES:
         return None, f"XML boyut sınırı aşıldı ({source_name})"
@@ -444,6 +459,8 @@ def parse_raw_xml(xml_bytes: bytes, source_name: str) -> tuple[dict | None, str 
     return {
         "root_tag": local_tag,
         "issue_date": (root.findtext("cbc:IssueDate", "", NS) or "").strip(),
+        "issue_time": (root.findtext("cbc:IssueTime", "", NS) or "").strip(),
+        "signing_time": _extract_signing_time(root),
         "invoice_id": fid,
         "uuid": (root.findtext("cbc:UUID", "", NS) or "").strip(),
         "invoice_type": (root.findtext(type_tag, "", NS) or local_tag.upper()).strip(),
@@ -471,7 +488,7 @@ def _collect_raw_xmls_from_zips(work_dir: Path) -> tuple[list[dict], list[str]]:
     def walk_zip(zf: zipfile.ZipFile) -> None:
         nonlocal total_read_bytes
         for info in zf.infolist():
-            if info.is_dir():
+            if info.is_dir() or "__MACOSX" in info.filename or Path(info.filename).name.startswith("._"):
                 continue
             total_read_bytes += info.file_size
             if total_read_bytes > MAX_TOTAL_ZIP_BYTES:

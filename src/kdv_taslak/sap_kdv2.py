@@ -12,6 +12,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from .date_audit import build_date_audit_rows, write_date_audit_sheet
 from .models import d
 from .parsers import parse_raw_xml
 
@@ -184,7 +185,7 @@ def parse_sap_fbl3n(xlsx_path: Path, explicit_account: str = "") -> dict[str, An
 
 def _walk_zip_xmls(zf: zipfile.ZipFile, raw_docs: list[dict[str, Any]], warnings: list[str]) -> None:
     for info in zf.infolist():
-        if info.is_dir():
+        if info.is_dir() or "__MACOSX" in info.filename or Path(info.filename).name.startswith("._"):
             continue
         low = info.filename.lower()
         if low.endswith(".xml"):
@@ -254,6 +255,7 @@ def reconcile_sap_kdv2(
     xml_invoices: list[dict[str, Any]],
     sap_data: dict[str, Any],
     base_warnings: list[str] | None = None,
+    use_utc: bool = False,
 ) -> dict[str, Any]:
     """GİB XML'i altın kaynak kabul ederek SAP FBL3N ile satır bazlı KDV-2 mutabakatı yapar."""
     sap_entries = sap_data["entries_by_ref"]
@@ -327,6 +329,7 @@ def reconcile_sap_kdv2(
         "sap_net_toplam": sap_net_toplam,
         "net_fark": (beyan_toplam - sap_net_toplam).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
         "warnings": warnings,
+        "fatura_tarih_kontrol": build_date_audit_rows(xml_invoices, use_utc=use_utc, default_direction="GELEN"),
     }
 
 
@@ -516,4 +519,5 @@ def build_sap_kdv2_excel(res: dict[str, Any], out_path: Path) -> None:
     _write_xml_sheet(wb, res, styles)
     _write_sap_only_sheet(wb, res, styles)
     _write_mutabakat_sheet(wb, res, styles)
+    write_date_audit_sheet(wb, res.get("fatura_tarih_kontrol", []))
     wb.save(out_path)
