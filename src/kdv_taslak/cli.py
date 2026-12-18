@@ -80,6 +80,16 @@ def main():
         action="store_true",
         help="SigningTime değerini Europe/Istanbul (UTC+3) yerine UTC olarak gösterir",
     )
+    parser.add_argument(
+        "--luca-defter",
+        default="",
+        help="Opsiyonel Luca Full Muavin veya Yevmiye Defteri (.xlsx) — Luca_Mutabakat sekmesi için",
+    )
+    parser.add_argument(
+        "--luca-mizan",
+        default="",
+        help="Opsiyonel Luca Kümülatif Mizan (.xlsx) — 190 devir ve K6 mutabakatı için",
+    )
     args = parser.parse_args()
 
     console = Console()
@@ -122,6 +132,16 @@ def main():
         )
 
         slug = slugify_name(sirket)
+        if args.luca_defter.strip():
+            from .luca_reconcile import reconcile_with_luca
+
+            mizan_arg = Path(args.luca_mizan).resolve() if args.luca_mizan.strip() else None
+            data["luca_reconcile"] = reconcile_with_luca(
+                invoices=invoices,
+                luca_defter_path=Path(args.luca_defter).resolve(),
+                luca_mizan_path=mizan_arg,
+                month=donem,
+            )
         out_xlsx = work_dir / f"{slug}_{donem}_KDV1_KDV2_Taslak.xlsx"
         out_pdf = work_dir / f"{slug}_{donem}_KDV1_KDV2_Taslak.pdf"
         build_excel(data, out_xlsx)

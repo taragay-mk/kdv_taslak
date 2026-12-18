@@ -19,6 +19,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .date_audit import write_date_audit_sheet
+from .luca_reconcile import write_luca_reconcile_sheet
 from .models import fmt_tr
 
 _HDR_FILL = PatternFill("solid", fgColor="1F4E78")
@@ -476,6 +477,7 @@ def build_excel(data: dict, out_path: Path) -> None:
     _write_mutabakat_sheet(wb, data)
     _write_istisna_sheet(wb, data)
     write_date_audit_sheet(wb, data.get("fatura_tarih_kontrol", []))
+    write_luca_reconcile_sheet(wb, data.get("luca_reconcile"))
     wb.save(out_path)
 
 
