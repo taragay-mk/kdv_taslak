@@ -42,13 +42,14 @@ def _normalize_numeric_str(s: str, raw_val, context: str) -> str:
     return s
 
 
-def d(val, context: str = "") -> Decimal:
+def d(val, context: str = "", rounding: str | None = None) -> Decimal:
+    q_kwargs = {"rounding": rounding} if rounding is not None else {}
     if val is None:
         return Decimal("0.00")
     if isinstance(val, Decimal):
-        return val.quantize(Decimal("0.01"))
+        return val.quantize(Decimal("0.01"), **q_kwargs)
     if isinstance(val, (int, float)):
-        return Decimal(str(val)).quantize(Decimal("0.01"))
+        return Decimal(str(val)).quantize(Decimal("0.01"), **q_kwargs)
     s = str(val).strip()
     if not s or s in ("-", "—"):
         return Decimal("0.00")
@@ -63,7 +64,7 @@ def d(val, context: str = "") -> Decimal:
     s = _normalize_numeric_str(s, val, context)
     try:
         res = Decimal(s)
-        return (-res if neg else res).quantize(Decimal("0.01"))
+        return (-res if neg else res).quantize(Decimal("0.01"), **q_kwargs)
     except InvalidOperation as e:
         raise ValueError(f"Sayısal değer ayrıştırılamadı ({context}): '{val}'") from e
 

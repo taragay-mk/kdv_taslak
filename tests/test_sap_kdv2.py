@@ -1,12 +1,18 @@
 from __future__ import annotations
 
+import io
+import zipfile
 from decimal import Decimal
 from pathlib import Path
 
 import openpyxl
+import pytest
 
-from kdv_taslak.parsers import parse_raw_xml
+import kdv_taslak.parsers as parsers_mod
+from kdv_taslak.models import d
+from kdv_taslak.parsers import collect_raw_xmls, parse_raw_xml
 from kdv_taslak.sap_kdv2 import (
+    _to_decimal,
     build_sap_kdv2_excel,
     detect_sap_fbl3n,
     normalize_sap_ref,
@@ -239,3 +245,47 @@ def test_sap_fbl3n_parse_and_reconcile(tmp_path: Path):
 
     wb_out = openpyxl.load_workbook(out_xlsx)
     assert "TEST A.S. (9876543210)" in str(wb_out["1_KDV2_Ozet"]["B2"].value)
+
+
+def test_to_decimal_half_up_without_double_quantize():
+    assert _to_decimal("10.0050") == Decimal("10.01")
+    assert _to_decimal("1.234,005") == Decimal("1234.01")
+    assert _to_decimal(Decimal("10.005")) == Decimal("10.01")
+    # Default models.d() keeps existing ROUND_HALF_EVEN behavior unchanged.
+    assert d("10.0050") == Decimal("10.00")
+    assert d("1.234,005") == Decimal("1234.00")
+
+
+def test_collect_raw_xmls_handles_corrupt_nested_zip_and_size_cap(tmp_path: Path, monkeypatch):
+    valid_xml = b"""<?xml version='1.0' encoding='utf-8'?>
+    <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+             xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+             xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:ID>GIB2026000000100</cbc:ID>
+      <cbc:IssueDate>2026-10-10</cbc:IssueDate>
+      <cac:AccountingSupplierParty><cac:Party>
+        <cac:PartyIdentification><cbc:ID schemeID="VKN">1111111111</cbc:ID></cac:PartyIdentification>
+        <cac:PartyName><cbc:Name>SUPP</cbc:Name></cac:PartyName>
+      </cac:Party></cac:AccountingSupplierParty>
+      <cac:AccountingCustomerParty><cac:Party>
+        <cac:PartyIdentification><cbc:ID schemeID="VKN">2222222222</cbc:ID></cac:PartyIdentification>
+        <cac:PartyName><cbc:Name>CUST</cbc:Name></cac:PartyName>
+      </cac:Party></cac:AccountingCustomerParty>
+      <cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount currencyID="TRY">100</cbc:TaxExclusiveAmount></cac:LegalMonetaryTotal>
+    </Invoice>"""
+
+    outer_zip = tmp_path / "batch.ZIP"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("bad_inner.zip", b"not-a-valid-zip")
+        zf.writestr("ok.xml", valid_xml)
+    outer_zip.write_bytes(buf.getvalue())
+
+    docs, errs = collect_raw_xmls(tmp_path, include_loose_xml=True, require_invoice_id=False)
+    assert len(docs) == 1
+    assert docs[0]["invoice_id"] == "GIB2026000000100"
+    assert any("bad_inner.zip" in e for e in errs)
+
+    monkeypatch.setattr(parsers_mod, "MAX_TOTAL_ZIP_BYTES", 10)
+    with pytest.raises(RuntimeError, match="250 MB"):
+        collect_raw_xmls(tmp_path, include_loose_xml=True, require_invoice_id=False)

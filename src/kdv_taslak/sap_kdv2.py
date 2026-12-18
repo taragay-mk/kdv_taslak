@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 import re
-import zipfile
 from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal
-from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +12,7 @@ from openpyxl.utils import get_column_letter
 
 from .date_audit import build_date_audit_rows, write_date_audit_sheet
 from .models import d, format_company_with_vkn
-from .parsers import parse_raw_xml
+from .parsers import collect_raw_xmls
 
 ZERO = Decimal("0.00")
 TOLERANCE = Decimal("0.05")
@@ -32,7 +30,7 @@ def _to_decimal(val: Any) -> Decimal:
         return val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if isinstance(val, (int, float)):
         return Decimal(str(val)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    return d(str(val), "sap_amount").quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return d(str(val), "sap_amount", rounding=ROUND_HALF_UP)
 
 
 def normalize_sap_ref(ref: str) -> str:
@@ -183,41 +181,6 @@ def parse_sap_fbl3n(xlsx_path: Path, explicit_account: str = "") -> dict[str, An
     }
 
 
-def _walk_zip_xmls(zf: zipfile.ZipFile, raw_docs: list[dict[str, Any]], warnings: list[str]) -> None:
-    for info in zf.infolist():
-        if info.is_dir() or "__MACOSX" in info.filename or Path(info.filename).name.startswith("._"):
-            continue
-        low = info.filename.lower()
-        if low.endswith(".xml"):
-            inv, err = parse_raw_xml(zf.read(info.filename), info.filename)
-            if err:
-                warnings.append(err)
-            elif inv:
-                raw_docs.append(inv)
-        elif low.endswith(".zip"):
-            with zipfile.ZipFile(BytesIO(zf.read(info.filename))) as inner:
-                _walk_zip_xmls(inner, raw_docs, warnings)
-
-
-def _read_all_xml_docs(work_dir: Path) -> tuple[list[dict[str, Any]], list[str]]:
-    raw_docs: list[dict[str, Any]] = []
-    warnings: list[str] = []
-    for p in sorted(work_dir.glob("*.xml")):
-        inv, err = parse_raw_xml(p.read_bytes(), p.name)
-        if err:
-            warnings.append(err)
-        elif inv:
-            raw_docs.append(inv)
-
-    for zp in sorted(work_dir.glob("*.zip")):
-        try:
-            with zipfile.ZipFile(zp) as zf:
-                _walk_zip_xmls(zf, raw_docs, warnings)
-        except Exception as exc:
-            warnings.append(f"ZIP okunamadı ({zp.name}): {exc}")
-    return raw_docs, warnings
-
-
 def _filter_tevkifat_invs(raw_docs: list[dict[str, Any]], donem: str) -> tuple[list[dict[str, Any]], str, str]:
     seen: set[str] = set()
     tevkifat_invs: list[dict[str, Any]] = []
@@ -248,7 +211,7 @@ def _filter_tevkifat_invs(raw_docs: list[dict[str, Any]], donem: str) -> tuple[l
 
 def collect_kdv2_xmls(work_dir: Path, donem: str = "") -> tuple[list[dict[str, Any]], str, str, list[str]]:
     """Klasördeki tüm .xml ve .zip dosyalarından tevkifatlı (KDV-2) alış XML'lerini toplar."""
-    raw_docs, warnings = _read_all_xml_docs(work_dir)
+    raw_docs, warnings = collect_raw_xmls(work_dir, include_loose_xml=True, require_invoice_id=False)
     tevkifat_invs, detected_company, detected_vkn = _filter_tevkifat_invs(raw_docs, donem)
     return tevkifat_invs, detected_company, detected_vkn, warnings
 
