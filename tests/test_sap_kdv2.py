@@ -271,7 +271,9 @@ def test_collect_raw_xmls_handles_corrupt_nested_zip_and_size_cap(tmp_path: Path
         <cac:PartyIdentification><cbc:ID schemeID="VKN">2222222222</cbc:ID></cac:PartyIdentification>
         <cac:PartyName><cbc:Name>CUST</cbc:Name></cac:PartyName>
       </cac:Party></cac:AccountingCustomerParty>
-      <cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount currencyID="TRY">100</cbc:TaxExclusiveAmount></cac:LegalMonetaryTotal>
+      <cac:LegalMonetaryTotal>
+        <cbc:TaxExclusiveAmount currencyID="TRY">100</cbc:TaxExclusiveAmount>
+      </cac:LegalMonetaryTotal>
     </Invoice>"""
 
     outer_zip = tmp_path / "batch.ZIP"

@@ -510,6 +510,68 @@ def parse_raw_xml(xml_bytes: bytes, source_name: str) -> tuple[dict | None, str 
     }, None
 
 
+def _append_parsed_xml(
+    xml_bytes: bytes,
+    source_name: str,
+    raw_list: list[dict],
+    parse_errors: list[str],
+    *,
+    require_invoice_id: bool,
+) -> None:
+    parsed, err = parse_raw_xml(xml_bytes, source_name)
+    if err:
+        parse_errors.append(err)
+    elif parsed and (not require_invoice_id or parsed["invoice_id"]):
+        raw_list.append(parsed)
+
+
+def _walk_zip_entries(
+    zf: zipfile.ZipFile,
+    raw_list: list[dict],
+    parse_errors: list[str],
+    total_read_bytes: int,
+    *,
+    require_invoice_id: bool,
+    depth: int,
+    max_depth: int,
+) -> int:
+    if depth > max_depth:
+        parse_errors.append(f"ZIP iç içe derinlik sınırı ({max_depth}) aşıldı.")
+        return total_read_bytes
+    for info in zf.infolist():
+        if info.is_dir() or "__MACOSX" in info.filename or Path(info.filename).name.startswith("._"):
+            continue
+        total_read_bytes += info.file_size
+        if total_read_bytes > MAX_TOTAL_ZIP_BYTES:
+            raise RuntimeError("ZIP arşiv toplam boyutu güvenlik sınırını (250 MB) aştı.")
+        low = info.filename.lower()
+        if low.endswith(".zip"):
+            try:
+                with zipfile.ZipFile(io.BytesIO(zf.read(info.filename))) as inner_zf:
+                    total_read_bytes = _walk_zip_entries(
+                        inner_zf,
+                        raw_list,
+                        parse_errors,
+                        total_read_bytes,
+                        require_invoice_id=require_invoice_id,
+                        depth=depth + 1,
+                        max_depth=max_depth,
+                    )
+            except RuntimeError:
+                raise
+            except Exception as exc:
+                parse_errors.append(f"İç ZIP okunamadı ({info.filename}): {exc}")
+        elif low.endswith(".xml"):
+            _append_parsed_xml(
+                zf.read(info.filename),
+                info.filename,
+                raw_list,
+                parse_errors,
+                require_invoice_id=require_invoice_id,
+            )
+    return total_read_bytes
+
+
 def collect_raw_xmls(
     work_dir: Path,
     *,
@@ -521,45 +583,22 @@ def collect_raw_xmls(
     parse_errors: list[str] = []
     total_read_bytes = 0
 
-    def walk_zip(zf: zipfile.ZipFile, depth: int = 0) -> None:
-        nonlocal total_read_bytes
-        if depth > max_depth:
-            parse_errors.append(f"ZIP iç içe derinlik sınırı ({max_depth}) aşıldı.")
-            return
-        for info in zf.infolist():
-            if info.is_dir() or "__MACOSX" in info.filename or Path(info.filename).name.startswith("._"):
-                continue
-            total_read_bytes += info.file_size
-            if total_read_bytes > MAX_TOTAL_ZIP_BYTES:
-                raise RuntimeError("ZIP arşiv toplam boyutu güvenlik sınırını (250 MB) aştı.")
-            low = info.filename.lower()
-            if low.endswith(".zip"):
-                try:
-                    with zipfile.ZipFile(io.BytesIO(zf.read(info.filename))) as inner_zf:
-                        walk_zip(inner_zf, depth + 1)
-                except RuntimeError:
-                    raise
-                except Exception as exc:
-                    parse_errors.append(f"İç ZIP okunamadı ({info.filename}): {exc}")
-            elif low.endswith(".xml"):
-                parsed, err = parse_raw_xml(zf.read(info.filename), info.filename)
-                if err:
-                    parse_errors.append(err)
-                elif parsed and (not require_invoice_id or parsed["invoice_id"]):
-                    raw_list.append(parsed)
-
     if include_loose_xml:
         for p in sorted(work_dir.glob("*.[xX][mM][lL]")):
-            parsed, err = parse_raw_xml(p.read_bytes(), p.name)
-            if err:
-                parse_errors.append(err)
-            elif parsed and (not require_invoice_id or parsed["invoice_id"]):
-                raw_list.append(parsed)
+            _append_parsed_xml(p.read_bytes(), p.name, raw_list, parse_errors, require_invoice_id=require_invoice_id)
 
     for zp in sorted(work_dir.glob("*.[zZ][iI][pP]")):
         try:
             with zipfile.ZipFile(zp) as zf:
-                walk_zip(zf, 0)
+                total_read_bytes = _walk_zip_entries(
+                    zf,
+                    raw_list,
+                    parse_errors,
+                    total_read_bytes,
+                    require_invoice_id=require_invoice_id,
+                    depth=0,
+                    max_depth=max_depth,
+                )
         except RuntimeError:
             raise
         except Exception as exc:
