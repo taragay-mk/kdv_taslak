@@ -80,6 +80,32 @@ def _run_auto_luca_muavin(work_dir: Path, ws_files, donem_override: str, console
     console.print(f"[bold green]✓ Üretildi (Luca KDV Kontrol):[/bold green] {out_path.name}")
 
 
+
+def _handle_auto_mode(work_dir: Path, args: argparse.Namespace, console: Console) -> bool:
+    """--auto akışını yürütür. Normal kdv-taslak akışına devam edilecekse True döner."""
+    from .auto_discover import discover_workspace
+
+    ws_files = discover_workspace(work_dir)
+    console.print(
+        f"[cyan]Otomatik tarama ({work_dir.name}):[/cyan] "
+        f"Mizan={ws_files.mizan.name if ws_files.mizan else '-'} | "
+        f"Muavin={ws_files.muavin.name if ws_files.muavin else '-'} | "
+        f"YD={ws_files.yevmiye.name if ws_files.yevmiye else '-'} | "
+        f"XML/ZIP={'VAR' if ws_files.has_xml else 'YOK'}"
+    )
+    _run_auto_luca_muavin(work_dir, ws_files, args.donem, console)
+    if not ws_files.has_xml:
+        console.print("[cyan]• Klasörde .xml/.zip yok; yalnızca Luca KDV Kontrol üretildi.[/cyan]")
+        return False
+    if not args.luca_defter.strip():
+        defter = ws_files.yevmiye or ws_files.muavin
+        if defter is not None:
+            args.luca_defter = str(defter)
+    if not args.luca_mizan.strip() and ws_files.mizan is not None:
+        args.luca_mizan = str(ws_files.mizan)
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description="Çoklu Şirket Otomatik KDV-1 & KDV-2 Denetim ve Tahakkuk Fişi Aracı")
     parser.add_argument("--dir", default=".", help="Çalışma klasörü (varsayılan: mevcut dizin)")
@@ -119,27 +145,8 @@ def main():
     work_dir = Path(args.dir).resolve()
 
     try:
-        if args.auto:
-            from .auto_discover import discover_workspace
-
-            ws_files = discover_workspace(work_dir)
-            console.print(
-                f"[cyan]Otomatik tarama ({work_dir.name}):[/cyan] "
-                f"Mizan={ws_files.mizan.name if ws_files.mizan else '-'} | "
-                f"Muavin={ws_files.muavin.name if ws_files.muavin else '-'} | "
-                f"YD={ws_files.yevmiye.name if ws_files.yevmiye else '-'} | "
-                f"XML/ZIP={'VAR' if ws_files.has_xml else 'YOK'}"
-            )
-            _run_auto_luca_muavin(work_dir, ws_files, args.donem, console)
-            if not ws_files.has_xml:
-                console.print("[cyan]• Klasörde .xml/.zip yok; yalnızca Luca KDV Kontrol üretildi.[/cyan]")
-                return
-            if not args.luca_defter.strip():
-                defter = ws_files.yevmiye or ws_files.muavin
-                if defter is not None:
-                    args.luca_defter = str(defter)
-            if not args.luca_mizan.strip() and ws_files.mizan is not None:
-                args.luca_mizan = str(ws_files.mizan)
+        if args.auto and not _handle_auto_mode(work_dir, args, console):
+            return
 
         sap_xlsx = detect_sap_fbl3n(work_dir)
         if sap_xlsx is not None:

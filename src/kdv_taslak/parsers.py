@@ -415,7 +415,8 @@ def classify_and_parse_excels(work_dir: Path) -> tuple[dict[str, MizanRow], list
         if ledger_fallback_path is not None:
             mizan = _build_monthly_mizan_from_ledger(ledger_fallback_path, detected_period)
             audit_notes.append(
-                f"BİLGİ: Kümülatif mizan tespit edildi; aylık hesap toplamları {ledger_fallback_path.name} üzerinden türetildi."
+                "BİLGİ: Kümülatif mizan tespit edildi; aylık hesap toplamları "
+                f"{ledger_fallback_path.name} üzerinden türetildi."
             )
         else:
             raise RuntimeError(cumulative_mizan_err)
