@@ -163,8 +163,8 @@ def test_status_fill_returns_distinct_colors_for_buckets() -> None:
     other_color = _rgb("YENI_OZEL_ETIKET")
     other_repeat = _rgb("yeni_ozel_etiket")
 
-    assert ps_color == "D9E1F2"
-    assert mf_tr_color == "E4DFEC"
+    assert ps_color == "BDD7EE"
+    assert mf_tr_color == "F8CBAD"
     assert mf_ascii_color == mf_tr_color
     assert err_color == "FFC7CE"
     assert warn_color == "FFEB9C"

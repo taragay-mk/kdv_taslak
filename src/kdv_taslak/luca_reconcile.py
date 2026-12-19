@@ -22,13 +22,14 @@ _TOT_FILL = PatternFill("solid", fgColor="E9EDF4")
 _OK_FILL = PatternFill("solid", fgColor="C6EFCE")
 _WARN_FILL = PatternFill("solid", fgColor="FFEB9C")
 _ERR_FILL = PatternFill("solid", fgColor="FFC7CE")
-_MF_OKC_FILL = PatternFill("solid", fgColor="E4DFEC")
+_PS_UTTS_FILL = PatternFill("solid", fgColor="BDD7EE")
+_MF_OKC_FILL = PatternFill("solid", fgColor="F8CBAD")
 _OTHER_BUCKET_FILLS = (
-    PatternFill("solid", fgColor="D0E0E3"),  # açık camgöbeği
-    PatternFill("solid", fgColor="EAD1DC"),  # açık gül
-    PatternFill("solid", fgColor="D9F2E6"),  # açık nane
-    PatternFill("solid", fgColor="FDEBD0"),  # açık şeftali
-    PatternFill("solid", fgColor="E8ECEF"),  # açık taş gri
+    PatternFill("solid", fgColor="C6E0B4"),  # belirgin yeşil
+    PatternFill("solid", fgColor="D9C2E9"),  # belirgin mor
+    PatternFill("solid", fgColor="B7E1CD"),  # belirgin nane
+    PatternFill("solid", fgColor="F4CCCC"),  # belirgin gül
+    PatternFill("solid", fgColor="D9D9D9"),  # belirgin gri
 )
 _HDR_FONT = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
 _SEC_FONT = Font(name="Calibri", size=11, bold=True, color="1F4E78")
@@ -403,7 +404,7 @@ def _status_fill(status_text: str) -> PatternFill:
     if "LUCADA_VAR" in upper or "KKEG" in upper:
         return _WARN_FILL
     if "PS/UTTS" in upper:
-        return _SUB_FILL
+        return _PS_UTTS_FILL
     if "MF/OKC" in upper or "MF/ÖKC" in upper:
         return _MF_OKC_FILL
     idx = zlib.crc32(upper.encode("utf-8")) % len(_OTHER_BUCKET_FILLS)
