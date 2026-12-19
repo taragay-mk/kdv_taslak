@@ -143,9 +143,7 @@ def _extract_excel_metadata(
                 continue
             d1, m1, y1, d2, m2, y2 = p_match.groups()
             if file_kind == "mizan" and (y1 != y2 or m1 != m2 or d1 != "01"):
-                cumulative_err = (
-                    f"Mizan aylık (ay içi) değil! Tespit edilen aralık: {d1}.{m1}.{y1} - {d2}.{m2}.{y2}."
-                )
+                cumulative_err = f"Mizan aylık (ay içi) değil! Tespit edilen aralık: {d1}.{m1}.{y1} - {d2}.{m2}.{y2}."
                 if not detected_period:
                     detected_period = f"{y2}-{m2}"
                 continue

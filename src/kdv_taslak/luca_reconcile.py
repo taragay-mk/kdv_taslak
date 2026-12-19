@@ -176,7 +176,9 @@ def _match_ef_ea(
 def _bucket_luca_rows(
     kdv_rows: list,
     kkeg_vouchers: set[tuple[str, str]],
-) -> tuple[dict[tuple[str, str], tuple[Decimal, str, str, str, bool]], list[BucketRow], list[BucketRow], Decimal, Decimal]:
+) -> tuple[
+    dict[tuple[str, str], tuple[Decimal, str, str, str, bool]], list[BucketRow], list[BucketRow], Decimal, Decimal
+]:
     ef_ea_acc: dict[tuple[str, str], list[object]] = {}
     ps_rows: list[BucketRow] = []
     mf_rows: list[BucketRow] = []

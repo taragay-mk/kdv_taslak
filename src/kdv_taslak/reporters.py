@@ -467,7 +467,6 @@ def _write_istisna_sheet(wb: openpyxl.Workbook, data: dict) -> None:
     _style_sheet(ws7, [7, 8], total_rows=tot_r7)
 
 
-
 def _autofit_workbook(wb, min_width: int = 10, max_width: int = 55) -> None:
     """Tüm sekmelerde sütun genişliklerini hücre içeriğine göre otomatik ayarlar."""
     from openpyxl.utils import get_column_letter

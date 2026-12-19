@@ -62,7 +62,6 @@ def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, cons
     console.print(f"[bold green]✓ Üretildi (SAP KDV-2 Modu):[/bold green] {out_xlsx.name}")
 
 
-
 def _run_auto_luca_muavin(work_dir: Path, ws_files, donem_override: str, console: Console) -> None:
     from luca_muavin import analyze_kdv, parse_ledger, parse_mizan
     from luca_muavin.excel import export_kdv_workbook
@@ -78,7 +77,6 @@ def _run_auto_luca_muavin(work_dir: Path, ws_files, donem_override: str, console
     out_path = work_dir / f"{work_dir.name}_KDV_Kontrol_{ym_slug}.xlsx"
     export_kdv_workbook(analysis, out_path)
     console.print(f"[bold green]✓ Üretildi (Luca KDV Kontrol):[/bold green] {out_path.name}")
-
 
 
 def _handle_auto_mode(work_dir: Path, args: argparse.Namespace, console: Console) -> bool:
