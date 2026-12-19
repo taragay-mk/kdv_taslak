@@ -522,11 +522,22 @@ def _reconcile_391_side(
     xml_disi = Decimal("0.00")
     for r in rows_391:
         if not r.doc_no:
-            xml_disi += r.amount
             if r.amount > Decimal("0.00"):
+                xml_disi += r.amount
                 farklar.append(
                     (
                         "391 XML DIŞI (Z Raporu / Kantar / Fiş)",
+                        r.account_code,
+                        "XML DIŞI",
+                        r.desc,
+                        Decimal("0.00"),
+                        r.amount,
+                    )
+                )
+            elif r.amount < Decimal("0.00"):
+                farklar.append(
+                    (
+                        "391 XML DIŞI (Ters / Virman / Kapanış)",
                         r.account_code,
                         "XML DIŞI",
                         r.desc,
