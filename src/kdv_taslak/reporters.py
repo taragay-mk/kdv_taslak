@@ -419,7 +419,7 @@ def _write_mutabakat_sheet(wb: openpyxl.Workbook, data: dict) -> None:
         rec_res = data.get("luca_reconcile")
         for b in getattr(rec_res, "ps_utts_rows", ()):
             if getattr(b, "grup", "") == "191":
-                ps_counts[(str(b.code).strip(), round(float(b.amount), 2))] += 1
+                ps_counts[(str(b.account_code).strip(), round(float(b.amount), 2))] += 1
 
         for f_tur, f_tar, f_no, f_unvan, f_mat, f_kdv in data["fark_faturalar"]:
             if f_tur == "191 XML DIŞI (Fiş / Masraf / Gümrük / Dekont)":
