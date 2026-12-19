@@ -52,6 +52,8 @@ class MizanLedger:
                 total += row.borc - row.alacak
             elif side == "raw_borc":
                 total += row.borc
+            elif side == "raw_alacak":
+                total += row.alacak
         return total.quantize(Decimal("0.01"))
 
 
@@ -335,15 +337,15 @@ def _compute_kdv1_output(
     all_391_leaves = ledger.leaves("391")
 
     def sum_391_group(key: str) -> Decimal:
-        return sum((ledger.sum_prefix(p, "alacak") for p in dict.fromkeys(groups_391[key])), Decimal("0.00")).quantize(
-            Decimal("0.01")
-        )
+        return sum(
+            (ledger.sum_prefix(p, "raw_alacak") for p in dict.fromkeys(groups_391[key])), Decimal("0.00")
+        ).quantize(Decimal("0.01"))
 
     kdv_20_raw = sum_391_group("kdv_20")
     kdv_10 = sum_391_group("kdv_10")
     kdv_tevk_satici = sum_391_group("kdv_tevk")
     kdv_01 = sum_391_group("kdv_01")
-    toplam_391_mizan = ledger.sum_prefix("391", "alacak")
+    toplam_391_mizan = ledger.sum_prefix("391", "raw_alacak")
 
     giden_normal, giden_iade_matrah, atik_matrah = _classify_outgoing_invoices(invoices, audit_warnings)
     tevkifat_gruplari, kdv1_tevk, tevk_matrah = _compute_tevkifat_groups(giden_normal, kdv_tevk_satici, audit_warnings)
