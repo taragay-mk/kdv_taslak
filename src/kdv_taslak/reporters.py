@@ -895,4 +895,65 @@ def build_pdf(data: dict, out_path: Path) -> None:
     _append_pdf_kdv2(story, data, sec_style, font_name, bold_name)
     _append_pdf_istisna(story, data, sec_style, font_name, bold_name)
 
+    # --- DENETİM ÖZETİ & NİHAİ DENETİM KARARI SAYFASI ---
+    story.append(PageBreak())
+    story.append(Paragraph(f"NİHAİ DENETİM KARARI VE ÖZET MUTABAKAT ({safe_donem})", title_style))
+    story.append(
+        Paragraph(f"<b>Mükellef:</b> {safe_sirket} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Dönem:</b> {safe_donem}", norm_style)
+    )
+    story.append(Spacer(1, 3 * mm))
+
+    ozet_rows = [
+        ["Kalem", "Tutar (TL)"],
+        ["Toplam Hesaplanan KDV (391)", fmt_tr(data["toplam_hesaplanan_kdv"])],
+        ["Önceki Dönem Devir (PDF)", fmt_tr(data["prev_devir"])],
+        ["Bu Dönem İndirilecek KDV (191)", fmt_tr(data["toplam_indirimler"])],
+        ["Ödenecek KDV (KDV-1)", fmt_tr(data["odenecek_kdv"])],
+        ["Sonraki Döneme Devreden KDV", fmt_tr(data["sonraki_devreden_kdv"])],
+        ["KDV-2 Ödenecek (360.02)", fmt_tr(data["kdv2_odenecek"])],
+    ]
+    ozet_tbl = Table(ozet_rows, colWidths=[125 * mm, 55 * mm])
+    ozet_tbl.setStyle(
+        TableStyle(
+            [
+                ("FONTNAME", (0, 0), (-1, 0), bold_name),
+                ("FONTNAME", (0, 1), (-1, -1), font_name),
+                ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F4E78")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#BFBFBF")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F2F5F9")]),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    story.append(ozet_tbl)
+    story.append(Spacer(1, 4 * mm))
+
+    hukum_txt = xml_escape(data.get("denetim_hukmu", ""))
+    is_ok = "YOKTUR" in data.get("denetim_hukmu", "")
+    hukum_style = ParagraphStyle(
+        "TRHukum",
+        parent=norm_style,
+        fontName=bold_name,
+        fontSize=8.5,
+        textColor=colors.HexColor("#1B5E20") if is_ok else colors.HexColor("#7F6000"),
+        backColor=colors.HexColor("#E8F5E9") if is_ok else colors.HexColor("#FFF2CC"),
+        borderPadding=6,
+        spaceAfter=6,
+    )
+    story.append(Paragraph("NİHAİ DENETİM KARARI", sec_style))
+    story.append(Paragraph(hukum_txt, hukum_style))
+    story.append(Spacer(1, 2 * mm))
+
+    story.append(Paragraph("DENETİM BİLGİ VE UYARI SATIRLARI", sec_style))
+    if not data["audit_warnings"]:
+        story.append(Paragraph("Denetim uyarısı bulunmamaktadır.", norm_style))
+    else:
+        for w in data["audit_warnings"]:
+            story.append(Paragraph(f"• {xml_escape(str(w))}", norm_style))
+            story.append(Spacer(1, 1.2 * mm))
+
     doc.build(story)
