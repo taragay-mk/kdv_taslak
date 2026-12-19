@@ -413,7 +413,21 @@ def _write_mutabakat_sheet(wb: openpyxl.Workbook, data: dict) -> None:
             ]
         )
         tot_r6.append(det_hdr_row)
+        from collections import Counter
+
+        ps_counts: Counter[tuple[str, float]] = Counter()
+        rec_res = data.get("luca_reconcile")
+        for b in getattr(rec_res, "ps_rows", ()):
+            if getattr(b, "grup", "") == "191":
+                ps_counts[(str(b.code).strip(), round(float(b.amount), 2))] += 1
+
         for f_tur, f_tar, f_no, f_unvan, f_mat, f_kdv in data["fark_faturalar"]:
+            if f_tur == "191 XML DIŞI (Fiş / Masraf / Gümrük / Dekont)":
+                key = (str(f_tar).strip(), round(float(f_kdv), 2))
+                if ps_counts[key] > 0:
+                    ps_counts[key] -= 1
+                    f_tur = "191 UTTS (PS)"
+                    f_no = "UTTS (PS)"
             ws6.append([f_tur, f_mat, f_kdv, None, f"{f_tar} | {f_no} | {f_unvan}"])
 
     _style_sheet(ws6, [2, 3, 4], total_rows=tot_r6, max_col_width=95)
