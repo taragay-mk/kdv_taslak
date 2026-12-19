@@ -369,12 +369,24 @@ def _append_fark_detay_and_subtotals(
         sub_hdr_row = ws6.max_row + 1
         ws6.append(["KATEGORİ ALT TOPLAMLARI", "Matrah (TL)", "KDV (TL)", None, "Kayıt Adedi"])
         tot_r6.append(sub_hdr_row)
+        sub_start_row = sub_hdr_row + 1
         for c in active_cats:
             mat_formula = f'=SUMIF($A${start_row}:$A${end_row},"{c}",$B${start_row}:$B${end_row})'
             kdv_formula = f'=SUMIF($A${start_row}:$A${end_row},"{c}",$C${start_row}:$C${end_row})'
             cnt_formula = f'=COUNTIF($A${start_row}:$A${end_row},"{c}")'
             ws6.append([f"ALT TOPLAM — {c}", mat_formula, kdv_formula, None, cnt_formula])
             tot_r6.append(ws6.max_row)
+        sub_end_row = ws6.max_row
+        ws6.append(
+            [
+                "GENEL TOPLAM",
+                f"=SUM(B{sub_start_row}:B{sub_end_row})",
+                f"=SUM(C{sub_start_row}:C{sub_end_row})",
+                None,
+                f"=SUM(E{sub_start_row}:E{sub_end_row})",
+            ]
+        )
+        tot_r6.append(ws6.max_row)
 
 
 def _write_mutabakat_sheet(wb: openpyxl.Workbook, data: dict) -> None:

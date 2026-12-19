@@ -96,7 +96,12 @@ def test_sheet6_category_subtotals_use_dynamic_formulas(tmp_path: Path) -> None:
             f'=SUMIF($A$1:$A$6,"{c}",$C$1:$C$6)',
             f'=COUNTIF($A$1:$A$6,"{c}")',
         )
-    assert len(tot_r6) == 6
+    genel_rows = [r for r in rows if r[0] == "GENEL TOPLAM"]
+    assert len(genel_rows) == 1
+    assert genel_rows[0][1] == "=SUM(B9:B13)"
+    assert genel_rows[0][2] == "=SUM(C9:C13)"
+    assert genel_rows[0][4] == "=SUM(E9:E13)"
+    assert len(tot_r6) == 7
 
 
 def test_sheet6_subtotals_omits_empty_categories(tmp_path: Path) -> None:
@@ -134,4 +139,9 @@ def test_sheet6_subtotals_omits_empty_categories(tmp_path: Path) -> None:
     assert sub_rows[0][1] == f'=SUMIF($A$1:$A$1,"{cat}",$B$1:$B$1)'
     assert sub_rows[0][2] == f'=SUMIF($A$1:$A$1,"{cat}",$C$1:$C$1)'
     assert sub_rows[0][4] == f'=COUNTIF($A$1:$A$1,"{cat}")'
-    assert len(tot_r6) == 2
+    genel_rows = [r for r in ws.iter_rows(values_only=True) if r[0] == "GENEL TOPLAM"]
+    assert len(genel_rows) == 1
+    assert genel_rows[0][1] == "=SUM(B4:B4)"
+    assert genel_rows[0][2] == "=SUM(C4:C4)"
+    assert genel_rows[0][4] == "=SUM(E4:E4)"
+    assert len(tot_r6) == 3
