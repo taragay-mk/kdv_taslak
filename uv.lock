@@ -219,7 +219,7 @@ dev = [
 [[package]]
 name = "luca-muavin"
 version = "0.2.0"
-source = { git = "https://github.com/taragay-mk/luca-muavin.git#39600aedc6cd47e57ce9258e82727432e1200617" }
+source = { git = "https://github.com/taragay-mk/luca-muavin.git#8513b626267e210fcd4a75025dbea6597f81a4de" }
 dependencies = [
     { name = "openpyxl" },
     { name = "rich" },
