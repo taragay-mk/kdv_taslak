@@ -676,9 +676,7 @@ def _build_luca_tahakkuk_fis(
     fis: list[tuple[str, str, str, str, str, str, Decimal, Decimal]] = []
 
     for r in all_391_leaves:
-        _append_fis_signed(
-            fis, meta, r.code, r.name, f"{donem} KDV Tahakkuku", r.alacak - r.borc, positive_is_borc=True
-        )
+        _append_fis_signed(fis, meta, r.code, r.name, f"{donem} KDV Tahakkuku", r.alacak, positive_is_borc=True)
 
     target_190_code = mizan_190_leaves[0].code if mizan_190_leaves else "190.01.0001"
     target_190_name = mizan_190_leaves[0].name if mizan_190_leaves else "Devreden KDV"
