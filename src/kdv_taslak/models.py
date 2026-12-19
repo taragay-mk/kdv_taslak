@@ -173,3 +173,4 @@ class MuavinRow:
     is_non_xml_doc: bool
     desc: str
     account_name: str = ""
+    doc_type: str = ""
