@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import zlib
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
@@ -21,6 +22,14 @@ _TOT_FILL = PatternFill("solid", fgColor="E9EDF4")
 _OK_FILL = PatternFill("solid", fgColor="C6EFCE")
 _WARN_FILL = PatternFill("solid", fgColor="FFEB9C")
 _ERR_FILL = PatternFill("solid", fgColor="FFC7CE")
+_MF_OKC_FILL = PatternFill("solid", fgColor="E4DFEC")
+_OTHER_BUCKET_FILLS = (
+    PatternFill("solid", fgColor="D0E0E3"),  # açık camgöbeği
+    PatternFill("solid", fgColor="EAD1DC"),  # açık gül
+    PatternFill("solid", fgColor="D9F2E6"),  # açık nane
+    PatternFill("solid", fgColor="FDEBD0"),  # açık şeftali
+    PatternFill("solid", fgColor="E8ECEF"),  # açık taş gri
+)
 _HDR_FONT = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
 _SEC_FONT = Font(name="Calibri", size=11, bold=True, color="1F4E78")
 _BOLD_FONT = Font(name="Calibri", size=10, bold=True)
@@ -388,11 +397,17 @@ def _collect_detail_rows(res: LucaReconcileResult) -> list[list[object]]:
 
 
 def _status_fill(status_text: str) -> PatternFill:
-    if "TUTAR_FARKI" in status_text or "XMLDE_VAR" in status_text:
+    upper = status_text.upper()
+    if "TUTAR_FARKI" in upper or "XMLDE_VAR" in upper:
         return _ERR_FILL
-    if "LUCADA_VAR" in status_text or "KKEG" in status_text:
+    if "LUCADA_VAR" in upper or "KKEG" in upper:
         return _WARN_FILL
-    return _SUB_FILL
+    if "PS/UTTS" in upper:
+        return _SUB_FILL
+    if "MF/OKC" in upper or "MF/ÖKC" in upper:
+        return _MF_OKC_FILL
+    idx = zlib.crc32(upper.encode("utf-8")) % len(_OTHER_BUCKET_FILLS)
+    return _OTHER_BUCKET_FILLS[idx]
 
 
 def write_luca_reconcile_sheet(wb, res: LucaReconcileResult | None) -> None:
