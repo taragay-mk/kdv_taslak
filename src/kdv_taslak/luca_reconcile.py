@@ -147,7 +147,7 @@ def _build_xml_index(
 
 def _match_ef_ea(
     xml_map: dict[tuple[str, str], tuple[Decimal, str]],
-    luca_ef_ea: dict[tuple[str, str], tuple[Decimal, str, str, str]],
+    luca_ef_ea: dict[tuple[str, str], tuple[Decimal, str, str, str, bool]],
 ) -> list[MatchItem]:
     matches: list[MatchItem] = []
     all_keys = sorted(set(xml_map) | set(luca_ef_ea))
@@ -157,15 +157,16 @@ def _match_ef_ea(
         in_luca = key in luca_ef_ea
         if in_xml and in_luca:
             xk, party = xml_map[key]
-            lk, dtype, fis_no, _desc = luca_ef_ea[key]
+            lk, dtype, fis_no, _desc, has_kkeg = luca_ef_ea[key]
             diff = d(xk - lk)
-            status = "ESLESEN_OK" if abs(diff) <= _TOLERANCE else "TUTAR_FARKI"
+            is_kkeg_70 = has_kkeg and abs(lk - d(xk * Decimal("0.70"))) <= Decimal("0.05")
+            status = "ESLESEN_OK" if (abs(diff) <= _TOLERANCE or is_kkeg_70) else "TUTAR_FARKI"
             matches.append(MatchItem(status, grp, dtype, norm_id, xk, lk, diff, party, fis_no))
         elif in_xml:
             xk, party = xml_map[key]
             matches.append(MatchItem("XMLDE_VAR_LUCADA_YOK", grp, "", norm_id, xk, Decimal("0.00"), xk, party))
         else:
-            lk, dtype, fis_no, desc = luca_ef_ea[key]
+            lk, dtype, fis_no, desc, _has_kkeg = luca_ef_ea[key]
             matches.append(
                 MatchItem("LUCADA_VAR_XMLDE_YOK", grp, dtype, norm_id, Decimal("0.00"), lk, -lk, desc, fis_no)
             )
@@ -175,7 +176,7 @@ def _match_ef_ea(
 def _bucket_luca_rows(
     kdv_rows: list,
     kkeg_vouchers: set[tuple[str, str]],
-) -> tuple[dict[tuple[str, str], tuple[Decimal, str, str, str]], list[BucketRow], list[BucketRow], Decimal, Decimal]:
+) -> tuple[dict[tuple[str, str], tuple[Decimal, str, str, str, bool]], list[BucketRow], list[BucketRow], Decimal, Decimal]:
     ef_ea_acc: dict[tuple[str, str], list[object]] = {}
     ps_rows: list[BucketRow] = []
     mf_rows: list[BucketRow] = []
@@ -199,8 +200,10 @@ def _bucket_luca_rows(
         if dtype in ("EF", "EA") and norm_no:
             key = (r.grup, norm_no)
             if key not in ef_ea_acc:
-                ef_ea_acc[key] = [Decimal("0.00"), dtype, r.fis_no, r.desc]
+                ef_ea_acc[key] = [Decimal("0.00"), dtype, r.fis_no, r.desc, False]
             ef_ea_acc[key][0] = d(ef_ea_acc[key][0]) + signed
+            if vk in kkeg_vouchers:
+                ef_ea_acc[key][4] = True
         elif dtype == "PS":
             ps_rows.append(
                 BucketRow(
@@ -223,7 +226,7 @@ def _bucket_luca_rows(
                 )
             )
 
-    luca_ef_ea = {k: (d(v[0]), str(v[1]), str(v[2]), str(v[3])) for k, v in ef_ea_acc.items()}
+    luca_ef_ea = {k: (d(v[0]), str(v[1]), str(v[2]), str(v[3]), bool(v[4])) for k, v in ef_ea_acc.items()}
     return luca_ef_ea, ps_rows, mf_rows, d(luca_191), d(luca_391)
 
 
@@ -374,9 +377,9 @@ def _collect_detail_rows(res: LucaReconcileResult) -> list[list[object]]:
                 b.doc_no,
                 b.fis_no,
                 b.desc,
-                0.0,
+                "-",
                 float(b.amount),
-                float(-b.amount),
+                0.0,
             ]
         )
     return detail_rows

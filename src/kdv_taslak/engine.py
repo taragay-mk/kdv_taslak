@@ -580,11 +580,12 @@ def _reconcile_191_side(
         if not r.doc_no:
             xml_disi += r.amount
             if r.amount > Decimal("0.00"):
+                is_utts = "UTTS" in (r.desc or "").upper()
                 farklar.append(
                     (
-                        "191 XML DIŞI (Fiş / Masraf / Gümrük / Dekont)",
+                        "191 UTTS (PS)" if is_utts else "191 XML DIŞI (Fiş / Masraf / Gümrük / Dekont)",
                         r.account_code,
-                        "XML DIŞI",
+                        "UTTS (PS)" if is_utts else "XML DIŞI",
                         r.desc,
                         Decimal("0.00"),
                         r.amount,
