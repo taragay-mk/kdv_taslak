@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import io
 import re
+import warnings
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
@@ -116,14 +117,17 @@ def _detect_excel_kind(wb: openpyxl.Workbook, fname: str) -> str:
     s_low = tr_lower(sample_text)
     if "borç bakiye" in s_low or "alacak bakiye" in s_low or "mizan" in s_low:
         return "mizan"
-    if any(k in s_low for k in ("muavin", "kebir", "fiş no", "yevmiye")):
+    if "yevmiye" in s_low:
+        return "yevmiye"
+    if any(k in s_low for k in ("muavin", "kebir", "fiş no")):
         return "muavin"
     raise RuntimeError(f"Excel dosyasının türü (Mizan veya Muavin) belirlenemedi: {fname}")
 
 
 def _extract_excel_metadata(
     wb: openpyxl.Workbook, file_kind: str, detected_title: str, detected_period: str
-) -> tuple[str, str]:
+) -> tuple[str, str, str]:
+    cumulative_err = ""
     date_range_pat = r"(\d{2})[\./-](\d{2})[\./-](20\d{2})\s*[-–]\s*(\d{2})[\./-](\d{2})[\./-](20\d{2})"
     titled_range_pat = rf"(?:Tarih\s+Aral[ıi][ğg][ıi]\s*[:\-]?\s*){date_range_pat}"
 
@@ -139,12 +143,15 @@ def _extract_excel_metadata(
                 continue
             d1, m1, y1, d2, m2, y2 = p_match.groups()
             if file_kind == "mizan" and (y1 != y2 or m1 != m2 or d1 != "01"):
-                raise RuntimeError(
+                cumulative_err = (
                     f"Mizan aylık (ay içi) değil! Tespit edilen aralık: {d1}.{m1}.{y1} - {d2}.{m2}.{y2}."
                 )
+                if not detected_period:
+                    detected_period = f"{y2}-{m2}"
+                continue
             if file_kind == "mizan" or (not detected_period and y1 == y2 and m1 == m2):
                 detected_period = f"{y2}-{m2}"
-    return detected_title, detected_period
+    return detected_title, detected_period, cumulative_err
 
 
 def _update_mizan_col_map(row_strs: list[str], col_map: dict[str, int]) -> None:
@@ -333,11 +340,44 @@ def _parse_muavin_sheet(ws, detected_period: str, muavin: list[MuavinRow]) -> No
         muavin.append(MuavinRow(current_acc, doc_no, row_amt, not bool(doc_no), desc_txt[:80], current_acc_name))
 
 
+def _build_monthly_mizan_from_ledger(ledger_path: Path, period: str) -> dict[str, MizanRow]:
+    from luca_muavin import parse_ledger
+
+    doc = parse_ledger(ledger_path)
+    agg: dict[str, tuple[str, Decimal, Decimal]] = {}
+    for row in doc.rows:
+        if period and row.date.strftime("%Y-%m") != period:
+            continue
+        b = Decimal(str(round(row.borc, 2)))
+        a = Decimal(str(round(row.alacak, 2)))
+        if row.code in agg:
+            name, pb, pa = agg[row.code]
+            agg[row.code] = (name or row.name, pb + b, pa + a)
+        else:
+            agg[row.code] = (row.name, b, a)
+
+    out: dict[str, MizanRow] = {}
+    for code, (name, b, a) in agg.items():
+        diff = b - a
+        out[code] = MizanRow(
+            code=code,
+            name=name,
+            borc=b,
+            alacak=a,
+            borc_bakiye=diff if diff > 0 else Decimal("0.00"),
+            alacak_bakiye=-diff if diff < 0 else Decimal("0.00"),
+        )
+    return out
+
+
 def classify_and_parse_excels(work_dir: Path) -> tuple[dict[str, MizanRow], list[MuavinRow], str, str, list[str]]:
     excels = [
         p
         for p in sorted(work_dir.glob("*.[xX][lL][sS][xX]"))
-        if "Taslak" not in p.name and not p.name.startswith("Fatura_Ozet_Raporu_") and not p.name.startswith("~$")
+        if "Taslak" not in p.name
+        and "KDV_Kontrol" not in p.name
+        and not p.name.startswith("Fatura_Ozet_Raporu_")
+        and not p.name.startswith("~$")
     ]
     ordered_excels = sorted(excels, key=lambda p: 0 if "mizan" in tr_lower(p.name) else 1)
     mizan: dict[str, MizanRow] = {}
@@ -345,16 +385,40 @@ def classify_and_parse_excels(work_dir: Path) -> tuple[dict[str, MizanRow], list
     detected_title = ""
     detected_period = ""
     audit_notes: list[str] = []
+    cumulative_mizan_err = ""
+    ledger_fallback_path: Path | None = None
 
     for f in ordered_excels:
-        wb = openpyxl.load_workbook(f, data_only=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            wb = openpyxl.load_workbook(f, data_only=True)
         file_kind = _detect_excel_kind(wb, f.name)
-        detected_title, detected_period = _extract_excel_metadata(wb, file_kind, detected_title, detected_period)
+        detected_title, detected_period, cum_err = _extract_excel_metadata(
+            wb, file_kind, detected_title, detected_period
+        )
+        if file_kind == "yevmiye":
+            if ledger_fallback_path is None:
+                ledger_fallback_path = f
+            continue
+        if file_kind == "mizan" and cum_err:
+            cumulative_mizan_err = cum_err
+            continue
+        if file_kind == "muavin":
+            ledger_fallback_path = f
         for ws in wb.worksheets:
             if file_kind == "mizan":
                 _parse_mizan_sheet(ws, f.name, mizan)
             else:
                 _parse_muavin_sheet(ws, detected_period, muavin)
+
+    if not mizan and cumulative_mizan_err:
+        if ledger_fallback_path is not None:
+            mizan = _build_monthly_mizan_from_ledger(ledger_fallback_path, detected_period)
+            audit_notes.append(
+                f"BİLGİ: Kümülatif mizan tespit edildi; aylık hesap toplamları {ledger_fallback_path.name} üzerinden türetildi."
+            )
+        else:
+            raise RuntimeError(cumulative_mizan_err)
 
     if not mizan:
         raise RuntimeError("Klasörde geçerli bir mizan tablosu bulunamadı.")
