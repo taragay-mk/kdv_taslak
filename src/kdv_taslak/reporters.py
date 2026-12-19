@@ -417,7 +417,7 @@ def _write_mutabakat_sheet(wb: openpyxl.Workbook, data: dict) -> None:
 
         ps_counts: Counter[tuple[str, float]] = Counter()
         rec_res = data.get("luca_reconcile")
-        for b in getattr(rec_res, "ps_rows", ()):
+        for b in getattr(rec_res, "ps_utts_rows", ()):
             if getattr(b, "grup", "") == "191":
                 ps_counts[(str(b.code).strip(), round(float(b.amount), 2))] += 1
 

@@ -272,7 +272,7 @@ def _compute_rate_matrah_and_z_check(
 
     z_kdv_by_rate = {r: Decimal("0.00") for r in _STD_RATES}
     for r in muavin:
-        if not (r.account_code.startswith("391") and r.is_non_xml_doc):
+        if not (r.account_code.startswith("391") and r.is_non_xml_doc) or r.amount <= Decimal("0.00"):
             continue
         if r.account_code.startswith(chart_cfg["kdv_01"]):
             z_kdv_by_rate[Decimal("1.00")] += r.amount
