@@ -112,29 +112,34 @@ def _build_xml_index(
         if inv.direction == "GELEN" and wh > 0:
             xml_kdv2 += wh
 
-        # ISTISNA veya 0 KDV'li faturalar 191/391'e girmez; yanlis alarm uretmesin
+        # ISTISNA faturalar 191/391'e girmez; yanlis alarm uretmesin
         inv_type = (inv.invoice_type or "").strip().upper()
-        net_kdv = d(inv.kdv_total_try) - wh
-        if net_kdv < Decimal("0.00"):
-            net_kdv = Decimal("0.00")
-        if inv_type == "ISTISNA" or net_kdv == Decimal("0.00"):
+        if inv_type == "ISTISNA":
             continue
 
         if inv.direction == "GELEN":
             grp = "191"
             party = inv.supplier_name
-            xml_191 += net_kdv
+            # Alicida 191.108 + 191.109 = toplam KDV
+            eff_kdv = d(inv.kdv_total_try)
+            if eff_kdv <= Decimal("0.00"):
+                continue
+            xml_191 += eff_kdv
         elif inv.direction == "GIDEN":
             grp = "391"
             party = inv.customer_name
-            xml_391 += net_kdv
+            # Saticida 391 = toplam KDV - tevkifat (odenecek net KDV)
+            eff_kdv = d(inv.kdv_total_try) - wh
+            if eff_kdv <= Decimal("0.00"):
+                continue
+            xml_391 += eff_kdv
         else:
             continue
 
         key = (grp, norm_id)
         if key not in xml_map:
             xml_map[key] = [Decimal("0.00"), party]
-        xml_map[key][0] = d(xml_map[key][0]) + net_kdv
+        xml_map[key][0] = d(xml_map[key][0]) + eff_kdv
 
     final_map = {k: (d(v[0]), str(v[1])) for k, v in xml_map.items()}
     return final_map, d(xml_191), d(xml_391), d(xml_kdv2)
