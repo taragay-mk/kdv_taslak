@@ -181,12 +181,19 @@ def main():
             from .luca_reconcile import reconcile_with_luca
 
             mizan_arg = Path(args.luca_mizan).resolve() if args.luca_mizan.strip() else None
-            data["luca_reconcile"] = reconcile_with_luca(
+            rec_res = reconcile_with_luca(
                 invoices=invoices,
                 luca_defter_path=Path(args.luca_defter).resolve(),
                 luca_mizan_path=mizan_arg,
                 month=donem,
             )
+            data["luca_reconcile"] = rec_res
+            if mizan_arg is not None and abs(prev_devir - rec_res.devir_190) > d("0.01"):
+                fark_190 = prev_devir - rec_res.devir_190
+                data["audit_warnings"].append(
+                    f"ALARM (190 Devir Farkı): Beyanname PDF Devir ({fmt_tr(prev_devir)} TL) != "
+                    f"Luca Mizan 190 ({fmt_tr(rec_res.devir_190)} TL) | Fark: {fmt_tr(fark_190)} TL"
+                )
         out_xlsx = work_dir / f"{slug}_{donem}_KDV1_KDV2_Taslak.xlsx"
         out_pdf = work_dir / f"{slug}_{donem}_KDV1_KDV2_Taslak.pdf"
         build_excel(data, out_xlsx)

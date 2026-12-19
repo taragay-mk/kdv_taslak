@@ -108,23 +108,33 @@ def _build_xml_index(
         norm_id = _norm_doc_no(inv.invoice_id)
         if not norm_id:
             continue
+        wh = d(inv.withholding_amount_try) if inv.withholding_amount_try else Decimal("0.00")
+        if inv.direction == "GELEN" and wh > 0:
+            xml_kdv2 += wh
+
+        # ISTISNA veya 0 KDV'li faturalar 191/391'e girmez; yanlis alarm uretmesin
+        inv_type = (inv.invoice_type or "").strip().upper()
+        net_kdv = d(inv.kdv_total_try) - wh
+        if net_kdv < Decimal("0.00"):
+            net_kdv = Decimal("0.00")
+        if inv_type == "ISTISNA" or net_kdv == Decimal("0.00"):
+            continue
+
         if inv.direction == "GELEN":
             grp = "191"
             party = inv.supplier_name
-            xml_191 += d(inv.kdv_total_try)
-            if inv.withholding_amount_try and inv.withholding_amount_try > 0:
-                xml_kdv2 += d(inv.withholding_amount_try)
+            xml_191 += net_kdv
         elif inv.direction == "GIDEN":
             grp = "391"
             party = inv.customer_name
-            xml_391 += d(inv.kdv_total_try)
+            xml_391 += net_kdv
         else:
             continue
 
         key = (grp, norm_id)
         if key not in xml_map:
             xml_map[key] = [Decimal("0.00"), party]
-        xml_map[key][0] = d(xml_map[key][0]) + d(inv.kdv_total_try)
+        xml_map[key][0] = d(xml_map[key][0]) + net_kdv
 
     final_map = {k: (d(v[0]), str(v[1])) for k, v in xml_map.items()}
     return final_map, d(xml_191), d(xml_391), d(xml_kdv2)
