@@ -328,6 +328,51 @@ def _write_fis_sheet(wb: openpyxl.Workbook, data: dict) -> None:
     _style_sheet(ws5, [7, 8], total_rows=tot_r5)
 
 
+def _append_fark_detay_and_subtotals(
+    ws6: openpyxl.worksheet.worksheet.Worksheet, data: dict, tot_r6: list[int]
+) -> None:
+    from collections import Counter
+
+    ps_counts: Counter[tuple[str, float]] = Counter()
+    rec_res = data.get("luca_reconcile")
+    for b in getattr(rec_res, "ps_utts_rows", ()):
+        if getattr(b, "grup", "") == "191":
+            ps_counts[(str(b.account_code).strip(), round(float(b.amount), 2))] += 1
+
+    subtotal_cats = (
+        "391 XML DIŞI (Z Raporu / Kantar / Fiş)",
+        "391 XML DIŞI (Ters / Virman / Kapanış)",
+        "191 UTTS (PS)",
+        "191 XML DIŞI (Fiş / Masraf / Gümrük / Dekont)",
+        "191 XML DIŞI (Ters / Mahsup / İptal)",
+    )
+    cat_totals: dict[str, list] = {c: [0, Decimal("0.00"), Decimal("0.00")] for c in subtotal_cats}
+
+    for f_tur, f_tar, f_no, f_unvan, f_mat, f_kdv in data["fark_faturalar"]:
+        if f_tur == "191 XML DIŞI (Fiş / Masraf / Gümrük / Dekont)":
+            key = (str(f_tar).strip(), round(float(f_kdv), 2))
+            if ps_counts[key] > 0:
+                ps_counts[key] -= 1
+                f_tur = "191 UTTS (PS)"
+                f_no = "UTTS (PS)"
+        if f_tur in cat_totals:
+            cat_totals[f_tur][0] += 1
+            cat_totals[f_tur][1] += Decimal(str(f_mat))
+            cat_totals[f_tur][2] += Decimal(str(f_kdv))
+        ws6.append([f_tur, f_mat, f_kdv, None, f"{f_tar} | {f_no} | {f_unvan}"])
+
+    active_cats = [c for c in subtotal_cats if cat_totals[c][0] > 0]
+    if active_cats:
+        ws6.append(["", None, None, None, ""])
+        sub_hdr_row = ws6.max_row + 1
+        ws6.append(["KATEGORİ ALT TOPLAMLARI", "Matrah (TL)", "KDV (TL)", None, "Kayıt Adedi"])
+        tot_r6.append(sub_hdr_row)
+        for c in active_cats:
+            cnt, mat_sum, kdv_sum = cat_totals[c]
+            ws6.append([f"ALT TOPLAM — {c}", mat_sum, kdv_sum, None, f"{cnt} kayıt"])
+            tot_r6.append(ws6.max_row)
+
+
 def _write_mutabakat_sheet(wb: openpyxl.Workbook, data: dict) -> None:
     ws6 = wb.create_sheet("6_Mutabakat_ve_Denetim")
     ws6.append(["Denetim Kontrolü", "Kaynak 1 (TL)", "Kaynak 2 (TL)", "Fark (TL)", "Durum / Açıklama"])
@@ -413,22 +458,7 @@ def _write_mutabakat_sheet(wb: openpyxl.Workbook, data: dict) -> None:
             ]
         )
         tot_r6.append(det_hdr_row)
-        from collections import Counter
-
-        ps_counts: Counter[tuple[str, float]] = Counter()
-        rec_res = data.get("luca_reconcile")
-        for b in getattr(rec_res, "ps_utts_rows", ()):
-            if getattr(b, "grup", "") == "191":
-                ps_counts[(str(b.account_code).strip(), round(float(b.amount), 2))] += 1
-
-        for f_tur, f_tar, f_no, f_unvan, f_mat, f_kdv in data["fark_faturalar"]:
-            if f_tur == "191 XML DIŞI (Fiş / Masraf / Gümrük / Dekont)":
-                key = (str(f_tar).strip(), round(float(f_kdv), 2))
-                if ps_counts[key] > 0:
-                    ps_counts[key] -= 1
-                    f_tur = "191 UTTS (PS)"
-                    f_no = "UTTS (PS)"
-            ws6.append([f_tur, f_mat, f_kdv, None, f"{f_tar} | {f_no} | {f_unvan}"])
+        _append_fark_detay_and_subtotals(ws6, data, tot_r6)
 
     _style_sheet(ws6, [2, 3, 4], total_rows=tot_r6, max_col_width=95)
 
