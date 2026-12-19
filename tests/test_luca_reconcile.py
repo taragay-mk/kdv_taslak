@@ -147,3 +147,31 @@ def test_reconcile_with_luca_buckets_and_excel(tmp_path: Path) -> None:
     ws = wb["Luca_Mutabakat"]
     assert ws.auto_filter.ref is not None
     assert "=SUBTOTAL(9," in str(ws["G12"].value)
+
+
+def test_status_fill_returns_distinct_colors_for_buckets() -> None:
+    from kdv_taslak.luca_reconcile import _OTHER_BUCKET_FILLS, _status_fill
+
+    def _rgb(label: str) -> str:
+        return _status_fill(label).fgColor.rgb[-6:].upper()
+
+    ps_color = _rgb("PS/UTTS")
+    mf_tr_color = _rgb("MF/ÖKC")
+    mf_ascii_color = _rgb("MF/OKC")
+    err_color = _rgb("TUTAR_FARKI")
+    warn_color = _rgb("LUCADA_VAR")
+    other_color = _rgb("YENI_OZEL_ETIKET")
+    other_repeat = _rgb("yeni_ozel_etiket")
+
+    assert ps_color == "D9E1F2"
+    assert mf_tr_color == "E4DFEC"
+    assert mf_ascii_color == mf_tr_color
+    assert err_color == "FFC7CE"
+    assert warn_color == "FFEB9C"
+
+    palette = {fill.fgColor.rgb[-6:].upper() for fill in _OTHER_BUCKET_FILLS}
+    assert other_color in palette
+    assert other_repeat == other_color
+
+    distinct = {ps_color, mf_tr_color, err_color, warn_color, other_color}
+    assert len(distinct) == 5
