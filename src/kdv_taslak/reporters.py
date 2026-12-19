@@ -361,15 +361,19 @@ def _append_fark_detay_and_subtotals(
             cat_totals[f_tur][2] += Decimal(str(f_kdv))
         ws6.append([f_tur, f_mat, f_kdv, None, f"{f_tar} | {f_no} | {f_unvan}"])
 
+    end_row = ws6.max_row
+    start_row = end_row - len(data["fark_faturalar"]) + 1
     active_cats = [c for c in subtotal_cats if cat_totals[c][0] > 0]
-    if active_cats:
+    if active_cats and end_row >= start_row:
         ws6.append(["", None, None, None, ""])
         sub_hdr_row = ws6.max_row + 1
         ws6.append(["KATEGORİ ALT TOPLAMLARI", "Matrah (TL)", "KDV (TL)", None, "Kayıt Adedi"])
         tot_r6.append(sub_hdr_row)
         for c in active_cats:
-            cnt, mat_sum, kdv_sum = cat_totals[c]
-            ws6.append([f"ALT TOPLAM — {c}", mat_sum, kdv_sum, None, f"{cnt} kayıt"])
+            mat_formula = f'=SUMIF($A${start_row}:$A${end_row},"{c}",$B${start_row}:$B${end_row})'
+            kdv_formula = f'=SUMIF($A${start_row}:$A${end_row},"{c}",$C${start_row}:$C${end_row})'
+            cnt_formula = f'=COUNTIF($A${start_row}:$A${end_row},"{c}")'
+            ws6.append([f"ALT TOPLAM — {c}", mat_formula, kdv_formula, None, cnt_formula])
             tot_r6.append(ws6.max_row)
 
 
