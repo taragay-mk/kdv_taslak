@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kdv-paket — Tek Komutla KDV-1 &amp; KDV-2 Denetim ve Mutabakat Motoru</title>
+  <meta name="description" content="Luca Mizan/Muavin/Yevmiye, GİB e-Fatura/e-Arşiv XML ve SAP FBL3N dosyalarını çapraz kontrol ederek formüllü Excel taslağı, PDF yönetici özeti ve Luca tahakkuk fişi üreten açık kaynak Python CLI aracı." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #eef2f7;
+      --navy-950: #0b1b29;
+      --navy-900: #0f2537;
+      --navy-800: #163652;
+      --navy-700: #1f4e78;
+      --navy-600: #2a669c;
+      --navy-100: #dbe6f2;
+      --navy-50: #edf3f9;
+      --text: #102030;
+      --text-muted: #4b5d70;
+      --text-soft: #6c7d90;
+      --border: #d5dde7;
+      --border-strong: #b7c4d4;
+      --ok: #0d7a5f;
+      --ok-bg: #e3f5ee;
+      --ok-border: #a7dec8;
+      --warn: #92400e;
+      --warn-bg: #fef3c7;
+      --warn-border: #f5d27b;
+      --err: #9c1c1c;
+      --err-bg: #fde8e8;
+      --err-border: #f4b6b6;
+      --ps-bg: #bdd7ee;
+      --ps-text: #103252;
+      --mf-bg: #f8cbad;
+      --mf-text: #5b2c10;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 37, 55, 0.05);
+      --shadow-md: 0 10px 30px -12px rgba(15, 37, 55, 0.16);
+      --shadow-lg: 0 24px 60px -20px rgba(11, 27, 41, 0.35);
+      --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --max-w: 1180px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    code, pre { font-family: var(--mono); }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(245, 247, 250, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(213, 221, 231, 0.8);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--navy-900);
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--navy-700), var(--navy-950));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+    .ver-pill {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--navy-100);
+      color: var(--navy-700);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .nav-links a:hover { color: var(--navy-700); }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--navy-900);
+      color: #fff;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .nav-cta:hover { background: var(--navy-700); transform: translateY(-1px); }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(900px 420px at 85% 15%, rgba(31, 78, 120, 0.22), transparent 60%),
+        radial-gradient(700px 360px at 10% 90%, rgba(13, 122, 95, 0.14), transparent 55%),
+        linear-gradient(180deg, var(--navy-950) 0%, var(--navy-900) 100%);
+      color: #f4f7fb;
+      padding: 72px 0 68px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 90%);
+      pointer-events: none;
+    }
+    .hero-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.05fr 1.08fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #c8ddf2;
+      margin-bottom: 20px;
+    }
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+    }
+    .hero h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.15rem, 3.8vw, 3.25rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .hero h1 .accent { color: #7cc4fa; }
+    .hero-sub {
+      margin: 0 0 28px;
+      font-size: 1.06rem;
+      color: #c5d3e3;
+      max-width: 52ch;
+    }
+    .hero-sub code {
+      background: rgba(255, 255, 255, 0.12);
+      color: #e6f1fc;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .btn-primary {
+      background: #34d399;
+      color: #06281e;
+    }
+    .btn-primary:hover {
+      background: #5eead4;
+      transform: translateY(-1px);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #f4f7fb;
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.82rem;
+      color: #9cb2c9;
+      font-family: var(--mono);
+    }
+    .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Terminal mockup */
+    .terminal {
+      background: #08131d;
+      border: 1px solid rgba(124, 196, 250, 0.22);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .term-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #0d1d2c;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .term-dots { display: flex; gap: 6px; align-items: center; }
+    .term-dots i {
+      width: 10px; height: 10px; border-radius: 50%; display: block;
+    }
+    .term-dots i:nth-child(1) { background: #ef4444; }
+    .term-dots i:nth-child(2) { background: #f59e0b; }
+    .term-dots i:nth-child(3) { background: #10b981; }
+    .term-tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px;
+      border-radius: 6px;
+      gap: 2px;
+    }
+    .term-tab {
+      border: 0;
+      background: transparent;
+      color: #9cb2c9;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 4px;
+      transition: all 0.14s ease;
+    }
+    .term-tab[aria-selected="true"] {
+      background: var(--navy-700);
+      color: #ffffff;
+    }
+    .term-body {
+      padding: 16px 18px 18px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      line-height: 1.55;
+      color: #d7e3f0;
+      overflow-x: auto;
+    }
+    .term-panel { display: none; }
+    .term-panel.active { display: block; }
+    .t-prompt { color: #34d399; }
+    .t-cmd { color: #ffffff; font-weight: 600; }
+    .t-cyan { color: #67e8f9; }
+    .t-yellow { color: #fcd34d; }
+    .t-red { color: #fca5a5; }
+    .t-green { color: #6ee7b7; }
+    .t-dim { color: #7e96ae; }
+    .t-box {
+      margin: 10px 0;
+      border: 1px solid #2b4e6e;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .t-box-title {
+      background: #14324d;
+      color: #7cc4fa;
+      font-weight: 600;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      border-bottom: 1px solid #2b4e6e;
+    }
+    .t-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 3px 10px;
+      border-bottom: 1px solid rgba(43, 78, 110, 0.45);
+    }
+    .t-row:last-child { border-bottom: 0; }
+    .t-row strong { color: #f1f5f9; font-weight: 500; }
+    .t-verdict {
+      margin: 10px 0;
+      padding: 7px 10px;
+      border: 1px solid #10b981;
+      border-radius: 5px;
+      background: rgba(16, 185, 129, 0.08);
+      color: #a7f3d0;
+    }
+    .t-verdict-label {
+      font-size: 0.66rem;
+      letter-spacing: 0.06em;
+      color: #34d399;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .t-verdict.warn {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.09);
+      color: #fde68a;
+    }
+    .t-verdict.warn .t-verdict-label { color: #fbbf24; }
+    .term-note {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 14px;
+      background: #0b1824;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: #7e96ae;
+    }
+
+    /* Fact strip */
+    .fact-strip {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .fact-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .fact {
+      padding: 20px 18px;
+      border-right: 1px solid var(--border);
+      text-align: center;
+    }
+    .fact:last-child { border-right: 0; }
+    .fact-num {
+      font-family: var(--mono);
+      font-size: 1.45rem;
+      font-weight: 600;
+      color: var(--navy-900);
+      letter-spacing: -0.02em;
+    }
+    .fact-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Sections */
+    section { padding: 76px 0; }
+    .section-head {
+      max-width: 680px;
+      margin-bottom: 42px;
+    }
+    .section-kicker {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--navy-700);
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.65rem, 2.7vw, 2.2rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: var(--navy-900);
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* Pipeline / Workflow */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 26px 24px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+    }
+    .step-num {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--navy-700);
+      background: var(--navy-50);
+      border: 1px solid var(--navy-100);
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 5px;
+      margin-bottom: 14px;
+    }
+    .step-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+      color: var(--navy-900);
+    }
+    .step-card p {
+      margin: 0 0 14px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+    .file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--navy-800);
+    }
+    .chip.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+    .chip.navy { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+
+    /* Bento Features */
+    .surface-band {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .feat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+    .feat:hover {
+      border-color: var(--navy-600);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+    .feat.span-2 { grid-column: span 2; background: var(--navy-50); border-color: var(--navy-100); }
+    .feat-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--navy-700);
+      margin-bottom: 14px;
+    }
+    .feat.span-2 .feat-icon {
+      background: var(--navy-700);
+      border-color: var(--navy-700);
+      color: #fff;
+    }
+    .feat h3 {
+      margin: 0 0 7px;
+      font-size: 1rem;
+      color: var(--navy-900);
+    }
+    .feat p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .feat .mini-tags {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .tag {
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      color: var(--navy-800);
+    }
+    .tag.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .tag.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+    .tag.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+
+    /* Interactive Outputs Explorer */
+    .explorer {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .explorer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--navy-900);
+      color: #fff;
+    }
+    .explorer-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+    .sample-badge {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(252, 211, 77, 0.16);
+      border: 1px solid rgba(252, 211, 77, 0.45);
+      color: #fde68a;
+    }
+    .sheet-tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px 0;
+      gap: 4px;
+      scrollbar-width: thin;
+    }
+    .sheet-tab {
+      flex: 0 0 auto;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      padding: 8px 12px;
+      border-radius: 7px 7px 0 0;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .sheet-tab:hover { color: var(--navy-900); background: rgba(255, 255, 255, 0.6); }
+    .sheet-tab[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--navy-700);
+      border-color: var(--border);
+      font-weight: 600;
+      position: relative;
+      top: 1px;
+    }
+    .sheet-tab.pdf-tab[aria-selected="true"] {
+      color: var(--err);
+    }
+    .sheet-body { padding: 20px; }
+    .sheet-panel { display: none; }
+    .sheet-panel.active { display: block; }
+    .sheet-desc {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sheet-desc p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .sheet-desc code {
+      font-size: 0.76rem;
+      background: var(--navy-50);
+      color: var(--navy-700);
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--navy-100);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table.xl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      min-width: 620px;
+    }
+    table.xl th {
+      background: var(--navy-700);
+      color: #ffffff;
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 11px;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+    }
+    table.xl th.num, table.xl td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+    table.xl th.ctr, table.xl td.ctr { text-align: center; }
+    table.xl td {
+      padding: 8px 11px;
+      border-top: 1px solid var(--border);
+      border-right: 1px solid #e6ecf2;
+      color: var(--text);
+    }
+    table.xl tr.total td {
+      background: #d9e1f2;
+      font-weight: 600;
+      color: var(--navy-900);
+    }
+    table.xl td.mono { font-family: var(--mono); font-size: 0.76rem; }
+    table.xl tr.row-err td { background: #ffc7ce; color: #7f1212; font-weight: 500; }
+    table.xl tr.row-warn td { background: #ffeb9c; color: #7c4d00; font-weight: 500; }
+    table.xl td.pill-ps { background: var(--ps-bg); color: var(--ps-text); font-weight: 600; font-family: var(--mono); font-size: 0.74rem; }
+    table.xl td.pill-mf { background: var(--mf-bg); color: var(--mf-text); font-weight: 600; font-family: var(--mono); font-size: 0.74rem; }
+    table.xl td.pill-err { background: #ffc7ce; color: #9c0006; font-weight: 600; font-family: var(--mono); font-size: 0.74rem; }
+    table.xl td.pill-warn { background: #ffeb9c; color: #9c6500; font-weight: 600; font-family: var(--mono); font-size: 0.74rem; }
+    table.xl td.pill-ok { background: #c6efce; color: #006100; font-weight: 600; font-family: var(--mono); font-size: 0.74rem; }
+
+    /* PDF mini mock */
+    .pdf-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .pdf-page {
+      background: #fdfdfe;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 16px;
+      box-shadow: 0 4px 14px -6px rgba(15, 37, 55, 0.14);
+      font-size: 0.76rem;
+    }
+    .pdf-page-head {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--text-soft);
+      border-bottom: 2px solid var(--navy-700);
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .pdf-page h4 {
+      margin: 0 0 8px;
+      font-size: 0.84rem;
+      color: var(--navy-900);
+    }
+    .pdf-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #e1e8f0;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+    }
+    .pdf-box-ok {
+      margin-top: 10px;
+      padding: 7px 9px;
+      background: #e8f5e9;
+      border: 1px solid #a5d6a7;
+      border-radius: 4px;
+      color: #1b5e20;
+      font-size: 0.71rem;
+      font-weight: 600;
+    }
+    .pdf-box-warn {
+      margin-bottom: 8px;
+      padding: 5px 8px;
+      background: #ffc7ce;
+      border-radius: 4px;
+      color: #9c0006;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    /* Modes & CLI Flags */
+    .modes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+    .mode-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mode-card.featured {
+      border-color: var(--navy-700);
+      box-shadow: 0 0 0 1px var(--navy-700), var(--shadow-md);
+    }
+    .mode-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mode-cmd {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--navy-900);
+    }
+    .mode-badge {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+    .mode-badge.navy { background: var(--navy-100); color: var(--navy-700); }
+    .mode-card p { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
+    .mode-list {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+    .mode-list li { margin-bottom: 4px; }
+
+    .flags-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .flags-head {
+      padding: 12px 18px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--navy-900);
+    }
+    .flags-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .flag-item {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 10px;
+      padding: 11px 18px;
+      border-bottom: 1px solid #ebeff5;
+      border-right: 1px solid #ebeff5;
+      font-size: 0.84rem;
+      align-items: start;
+    }
+    .flag-item:nth-child(even) { border-right: 0; }
+    .flag-item code {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--navy-700);
+    }
+    .flag-item span { color: var(--text-muted); }
+
+    /* Install */
+    .install-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .install-card {
+      background: var(--navy-950);
+      color: #e6eef7;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--navy-800);
+    }
+    .os-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px 14px;
+      background: var(--navy-900);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .os-tab {
+      border: 0;
+      background: transparent;
+      color: #9cb2c9;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 5px;
+    }
+    .os-tab[aria-selected="true"] {
+      background: var(--navy-700);
+      color: #fff;
+    }
+    .os-panel { display: none; padding: 18px 20px; }
+    .os-panel.active { display: block; }
+    .code-step { margin-bottom: 16px; }
+    .code-step:last-child { margin-bottom: 0; }
+    .code-step-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: #9cb2c9;
+      margin-bottom: 6px;
+    }
+    .copy-btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: #dbeafe;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      transition: all 0.14s ease;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .copy-btn.copied { border-color: #34d399; color: #6ee7b7; }
+    .code-step pre {
+      margin: 0;
+      padding: 11px 13px;
+      background: #061019;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: #f1f5f9;
+      overflow-x: auto;
+    }
+
+    .toml-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .toml-card h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: var(--navy-900);
+    }
+    .toml-card p {
+      margin: 0 0 12px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+    .toml-card pre {
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.74rem;
+      line-height: 1.52;
+      color: var(--navy-900);
+      overflow-x: auto;
+    }
+    .toml-paths {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .toml-paths code {
+      display: block;
+      margin-top: 4px;
+      background: var(--surface-alt);
+      padding: 4px 8px;
+      border-radius: 4px;
+      color: var(--navy-800);
+      font-size: 0.72rem;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--navy-950);
+      color: #9cb2c9;
+      padding: 36px 0;
+      font-size: 0.84rem;
+      border-top: 1px solid var(--navy-800);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    .footer-links a:hover { color: #ffffff; }
+    .footer-note {
+      width: 100%;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.76rem;
+      color: #71879e;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .hero-grid, .install-grid { grid-template-columns: 1fr; }
+      .bento { grid-template-columns: repeat(2, 1fr); }
+      .feat.span-2 { grid-column: span 2; }
+      .steps, .modes-grid, .pdf-grid { grid-template-columns: 1fr; }
+      .fact-grid { grid-template-columns: repeat(3, 1fr); }
+      .fact:nth-child(3) { border-right: 0; }
+      .fact:nth-child(4), .fact:nth-child(5) { border-top: 1px solid var(--border); }
+      .flags-grid { grid-template-columns: 1fr; }
+      .flag-item { border-right: 0; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .hero { padding: 48px 0; }
+      section { padding: 54px 0; }
+      .bento { grid-template-columns: 1fr; }
+      .feat.span-2 { grid-column: span 1; }
+      .fact-grid { grid-template-columns: repeat(2, 1fr); }
+      .fact { border-right: 0; border-bottom: 1px solid var(--border); }
+      .flag-item { grid-template-columns: 1fr; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark">KDV</span>
+        <span>kdv-paket</span>
+        <span class="ver-pill">v2.0.1</span>
+      </a>
+      <nav class="nav-links" aria-label="Ana menü">
+        <a href="#akis">İş Akışı</a>
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#ciktilar">Çıktılar</a>
+        <a href="#modlar">Modlar</a>
+        <a href="#kurulum">Kurulum</a>
+      </nav>
+      <a class="nav-cta" href="https://github.com/taragay-mk/kdv_taslak" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.8.55A11.52 11.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>kdv-taslak v2.0.1 · MIT Lisansı · Python 3.11+</span>
+        </div>
+        <h1>KDV beyannamesini tahmin etmeyin, <span class="accent">kanıtlayın.</span></h1>
+        <p class="hero-sub">
+          Luca Mizan/Muavin/Yevmiye, GİB e-Fatura/e-Arşiv XML ve SAP FBL3N dosyalarını tek klasöre bırakın.
+          <code>kdv-paket .</code> komutuyla saniyeler içinde çapraz mutabakat, <strong>KDV-1 &amp; KDV-2 taslağı</strong>,
+          <strong>VUK m. 231/5 7-gün denetimi</strong> ve denkliği garantili <strong>Luca tahakkuk fişi</strong> alın.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#kurulum">Hızlı Kurulum</a>
+          <a class="btn btn-ghost" href="#ciktilar">Çıktıları İncele</a>
+        </div>
+        <div class="hero-meta">
+          <span>$ exec kdv-taslak --auto</span>
+          <span>· Luca + GİB XML + SAP FBL3N</span>
+        </div>
+      </div>
+
+      <!-- Interactive Terminal Mockup -->
+      <div class="terminal" aria-label="Örnek terminal çıktısı">
+        <div class="term-bar">
+          <div class="term-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="term-tabs" role="tablist" aria-label="Terminal modu">
+            <button class="term-tab" role="tab" aria-selected="true" data-term="luca">Luca + XML</button>
+            <button class="term-tab" role="tab" aria-selected="false" data-term="sap">SAP KDV-2</button>
+          </div>
+        </div>
+
+        <div class="term-body">
+          <!-- Panel 1: Standard Auto -->
+          <div class="term-panel active" id="term-luca">
+            <div><span class="t-prompt">~/kdv/2026-11_ORNEK_AS $</span> <span class="t-cmd">kdv-paket .</span></div>
+            <div class="t-cyan" style="margin-top:6px;">Otomatik tarama (2026-11_ORNEK_AS): Mizan=mizan.xlsx | Muavin=- | YD=yevmiye.xlsx | XML/ZIP=VAR</div>
+            <div class="t-green">✓ Üretildi (Luca KDV Kontrol): 2026-11_ORNEK_AS_KDV_Kontrol_2026_11.xlsx</div>
+
+            <div class="t-box">
+              <div class="t-box-title">KDV DENETİM ÖZETİ — ÖRNEK A.Ş. [VKN: 1234567890] (2026-11)</div>
+              <div class="t-row"><strong>Toplam Hesaplanan KDV (391)</strong><span>184.250,00</span></div>
+              <div class="t-row"><strong>Önceki Dönem Devir (PDF)</strong><span>42.180,45</span></div>
+              <div class="t-row"><strong>Bu Dönem İndirilecek KDV (191)</strong><span>119.640,20</span></div>
+              <div class="t-row"><strong>Ödenecek KDV (KDV-1)</strong><span>22.429,35</span></div>
+              <div class="t-row"><strong>Sonraki Döneme Devreden KDV</strong><span>0,00</span></div>
+              <div class="t-row"><strong>KDV-2 Ödenecek (360.02)</strong><span>9.120,00</span></div>
+            </div>
+
+            <div class="t-verdict">
+              <div class="t-verdict-label">NİHAİ DENETİM KARARI</div>
+              XML KAYNAKLI UYUMSUZLUK YOKTUR — Farklar yalnızca XML dışı (Z/UTTS/Fiş) kalemlerden oluşmaktadır.
+            </div>
+            <div class="t-cyan">• BİLGİ (Mizan Binek/KKEG — UTTS/Fiş Dahil): 950 KKEG Toplam: 14.820,00 TL</div>
+            <div class="t-green" style="margin-top:4px;">✓ Üretildi: ORNEK_AS_2026-11_KDV1_KDV2_Taslak.xlsx | ORNEK_AS_2026-11_KDV1_KDV2_Taslak.pdf</div>
+          </div>
+
+          <!-- Panel 2: SAP KDV-2 -->
+          <div class="term-panel" id="term-sap">
+            <div><span class="t-prompt">~/kdv/2026-11_SAP_TR $</span> <span class="t-cmd">kdv-taslak .</span></div>
+            <div class="t-dim" style="margin-top:6px;">SAP FBL3N algılandı: FBL3N_2026_11.xlsx (Hesap: 360.02)</div>
+
+            <div class="t-box">
+              <div class="t-box-title">SAP KDV-2 MUTABAKAT ÖZETİ — ÖRNEK SAN. [VKN: 9876543210] (2026-11)</div>
+              <div class="t-row"><strong>Kısmi Tevkifat (GİB XML — Altın Kaynak)</strong><span>38.400,00</span></div>
+              <div class="t-row"><strong>Yurtdışı / XML-Dışı (SAP FBL3N)</strong><span>12.750,50</span></div>
+              <div class="t-row"><strong>TOPLAM BEYAN EDİLECEK KDV-2</strong><span>51.150,50</span></div>
+              <div class="t-row"><strong>SAP FBL3N Net Bakiye</strong><span>47.950,50</span></div>
+              <div class="t-row"><strong>Beyan – SAP Farkı</strong><span class="t-red">3.200,00</span></div>
+              <div class="t-row"><strong>Önceki Dönem Ödemesi (B1)</strong><span>41.200,00</span></div>
+            </div>
+
+            <div class="t-verdict warn">
+              <div class="t-verdict-label">MUTABAKAT UYARISI</div>
+              1 adet XML tevkifatlı fatura SAP FBL3N'de YOK (Toplam 3.200,00 TL). Müşteriye bildirin.
+            </div>
+            <div class="t-cyan">• BİLGİ: SAP'ta sıfırlanan ters kayıtlar elendi: GIB2026000001042</div>
+            <div class="t-green" style="margin-top:4px;">✓ Üretildi (SAP KDV-2 Modu): ORNEK_SAN_2026-11_SAP_KDV2_Taslak.xlsx</div>
+          </div>
+        </div>
+
+        <div class="term-note">
+          <span>Temsili örnek çıktı (gerçek mükellef verisi içermez)</span>
+          <span>Rich CLI + Renkli Risk Tabloları</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fact Strip -->
+  <div class="fact-strip">
+    <div class="container fact-grid">
+      <div class="fact">
+        <div class="fact-num">9 Sekme</div>
+        <div class="fact-label">Formüllü Excel Taslağı</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">3 Bölüm</div>
+        <div class="fact-label">Yönetici Özeti PDF</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">29 / 29</div>
+        <div class="fact-label">Pytest Birim Testi Geçti</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">0 Uyarı</div>
+        <div class="fact-label">Ruff Lint &amp; Format Kontrolü</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">MIT</div>
+        <div class="fact-label">Açık Kaynak · Çevrimdışı Çalışır</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workflow -->
+  <section id="akis">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">Nasıl Çalışır</div>
+        <h2>Excel kopyala-yapıştır döngüsünü üç adımda bitirin.</h2>
+        <p>Dosya adlarına göre elle eşleme yok: <code>auto_discover</code> ve içerik tabanlı sınıflandırıcılar klasördeki kaynakları otomatik tanır.</p>
+      </div>
+      <div class="steps">
+        <div class="step-card">
+          <span class="step-num">01 · GİRDİ</span>
+          <h3>Kaynakları tek klasöre bırakın</h3>
+          <p>Dönem klasörüne muhasebe ve GİB paketlerini atmanız yeterli. ZIP içi iç içe klasörler ve <code>__MACOSX</code> çöpleri otomatik filtrelenir.</p>
+          <div class="file-chips">
+            <span class="chip">Luca Mizan (.xlsx/.xls)</span>
+            <span class="chip">Muavin / Yevmiye</span>
+            <span class="chip">Önceki KDV-1 (.pdf)</span>
+            <span class="chip">GİB .xml / .zip</span>
+            <span class="chip">SAP FBL3N (.xlsx)</span>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <span class="step-num">02 · KOMUT</span>
+          <h3>Tek komutu çalıştırın</h3>
+          <p><code>kdv-paket .</code> kısayolu <code>kdv-taslak --auto</code> akışını başlatır. Önce <code>luca-muavin</code> KDV kontrol kitabını, ardından XML çapraz mutabakatını yürütür.</p>
+          <div class="file-chips">
+            <span class="chip navy">$ kdv-paket .</span>
+            <span class="chip">Europe/Istanbul TZ</span>
+            <span class="chip">kdv_profil.toml</span>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <span class="step-num">03 · ÇIKTI</span>
+          <h3>Kanıtlı raporları alın</h3>
+          <p>Aynı klasörde düzenlenebilir ve formüllü Excel taslağı, e-Beyan kontrolüne hazır PDF ve borç-alacak denkliği doğrulanmış tahakkuk fişi oluşur.</p>
+          <div class="file-chips">
+            <span class="chip ok">KDV1_KDV2_Taslak.xlsx</span>
+            <span class="chip ok">KDV1_KDV2_Taslak.pdf</span>
+            <span class="chip ok">KDV_Kontrol.xlsx</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Bento -->
+  <section id="ozellikler" class="surface-band">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">Denetim Yetenekleri</div>
+        <h2>Sadece toplama yapmaz; mevzuat ve kayıt riskini yakalar.</h2>
+        <p>Her modül, sahadaki gerçek SMMM beyanname dönemlerinde karşılaşılan hatalara karşı geliştirildi — 4.680 satır modüler Python.</p>
+      </div>
+      <div class="bento">
+        <article class="feat span-2">
+          <div class="feat-icon">⇄</div>
+          <h3>GİB XML ↔ Mizan &amp; Muavin Çapraz Mutabakatı</h3>
+          <p><code>191</code>, <code>391</code>, <code>190</code> ve <code>600–602</code> brüt satış hesaplarını GİB e-Fatura/e-Arşiv XML toplamlarıyla oran bazında (<code>%1</code> / <code>%10</code> / <code>%20</code>) karşılaştırır. <code>EF/EA</code> belgelerini tek tek eşleştirir; eksik, fazla veya tutar farklı kayıtları <code>6_Mutabakat_ve_Denetim</code> ve <code>Luca_Mutabakat</code> sekmelerinde ayırır.</p>
+          <div class="mini-tags">
+            <span class="tag ok">EŞLEŞEN_OK</span>
+            <span class="tag err">XMLDE_VAR_LUCADA_YOK</span>
+            <span class="tag warn">LUCADA_VAR_XMLDE_YOK</span>
+            <span class="tag">PS/UTTS</span>
+            <span class="tag">MF/ÖKC</span>
+          </div>
+        </article>
+
+        <article class="feat span-2">
+          <div class="feat-icon">2%</div>
+          <h3>KDV-2 &amp; 7491 SK Tevkifat Motoru</h3>
+          <p>Tevkifatlı alış faturalarını ayrıştırarak KDV-2 beyanname taslağını ve satıcı ek listesini üretir. <code>PartyName</code> içermeyen gerçek kişi satıcıları (<code>cac:Person</code>) ad-soyad ve TCKN ile okur; <code>--kdv2-odenmedi</code> bayrağıyla ödenmeyen KDV-2'yi 109 indiriminden güvenle düşer.</p>
+          <div class="mini-tags">
+            <span class="tag">cac:Person</span>
+            <span class="tag">360.02</span>
+            <span class="tag">191.109</span>
+            <span class="tag">7491 SK</span>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-icon">7G</div>
+          <h3>VUK m. 231/5 Tarih Denetimi</h3>
+          <p>XML <code>SigningTime</code> imzasını <code>Europe/Istanbul</code> saat dilimine çevirip fatura tarihiyle kıyaslar. 7 günü aşan giden faturaları kırmızı risk, gelen faturaları sarı bilgi olarak raporlar.</p>
+          <div class="mini-tags">
+            <span class="tag err">Giden &gt;7 Gün</span>
+            <span class="tag warn">Gelen &gt;7 Gün</span>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-icon">SAP</div>
+          <h3>SAP FBL3N KDV-2 Modu</h3>
+          <p>Klasörde FBL3N <code>.xlsx</code> algılandığında otomatik devreye girer. XML'i altın kaynak alır, ters kayıtları netleştirir, 17 haneli <code>I</code> önekini soyar ve <code>B1/BANKA</code> ödemelerini ayırır.</p>
+          <div class="mini-tags">
+            <span class="tag">4017</span>
+            <span class="tag">FBL3N</span>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-icon">%70</div>
+          <h3>Binek Araç &amp; 950 KKEG</h3>
+          <p><code>%70</code> indirim / <code>%30</code> KKEG binek araç farklarını otomatik tanır. Mizan'daki <code>740/760/770/689</code> kısıt hesaplarını ve <code>950</code> nazım bakiyelerini (UTTS/fiş dahil) özetler.</p>
+          <div class="mini-tags">
+            <span class="tag">770 Kısıt</span>
+            <span class="tag">950 KKEG</span>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-icon">503</div>
+          <h3>503 / 504 / 511 &amp; İstisna</h3>
+          <p>Olası <code>503</code> (ATİK), <code>504</code> (alış iadesi), <code>511</code> ve tam istisna (<code>201</code>, <code>242</code>…) işlemlerini sınıflandırır; dövizli faturaları TL'ye çevirerek ara toplamlı liste üretir.</p>
+          <div class="mini-tags">
+            <span class="tag">503/504</span>
+            <span class="tag">201/242</span>
+          </div>
+        </article>
+
+        <article class="feat span-2">
+          <div class="feat-icon">∑=0</div>
+          <h3>Denkliği Garantili Luca KDV Tahakkuk Fişi</h3>
+          <p><code>5_Luca_KDV_Tahakkuk_Fisi</code> sekmesi ay sonu tarihli <code>MF</code> / <code>KDV-TAH</code> mahsup fişini üretir. <code>391</code>, <code>191</code>, <code>190</code>, <code>360.01</code> ve küsurat farklarını (<code>679.01</code> / <code>689.01</code>) yerleştirip borç-alacak eşitliğini doğrular; tek kuruş farkta işlemi durdurur.</p>
+          <div class="mini-tags">
+            <span class="tag ok">Borç = Alacak Kontrolü</span>
+            <span class="tag">360.01</span>
+            <span class="tag">679.01 / 689.01</span>
+            <span class="tag">raw_alacak</span>
+          </div>
+        </article>
+
+        <article class="feat span-2">
+          <div class="feat-icon">{ }</div>
+          <h3>Firma Bazlı Profil &amp; Güvenli ZIP Ayrıştırıcı</h3>
+          <p>Her mükellefin özel hesap planını <code>kdv_profil.toml</code> veya global <code>~/.config/kdv-taslak/&lt;VKN&gt;.toml</code> dosyasıyla tanımlayın. XML/ZIP tarayıcı 10 MB tekil XML ve 250 MB toplam ZIP sınırı ile zip-bomb korumalıdır; <code>--auto</code> ayrıca <code>luca-muavin</code> K5/K6 kontrollerini de tek seferde çalıştırır.</p>
+          <div class="mini-tags">
+            <span class="tag">TOML Profil</span>
+            <span class="tag">250 MB Cap</span>
+            <span class="tag">10 MB XML Cap</span>
+            <span class="tag">luca-muavin</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Output Explorer -->
+  <section id="ciktilar">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">Çıktı Önizleme</div>
+        <h2>İçinden ne çıkacağını çalıştırmadan görün.</h2>
+        <p>Sekmelere tıklayarak <code>build_excel()</code> tarafından üretilen gerçek çalışma kitabı yapısını ve 3 bölümlü PDF yönetici özetini inceleyin.</p>
+      </div>
+
+      <div class="explorer">
+        <div class="explorer-top">
+          <div class="explorer-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>ORNEK_AS_2026-11_KDV1_KDV2_Taslak.xlsx</span>
+          </div>
+          <span class="sample-badge">Temsili Örnek Veri</span>
+        </div>
+
+        <div class="sheet-tabs" role="tablist" aria-label="Excel sekmeleri ve PDF özeti">
+          <button class="sheet-tab" role="tab" aria-selected="true" data-sheet="s1">1_KDV2_Beyanname</button>
+          <button class="sheet-tab" role="tab" aria-selected="false" data-sheet="s2">2_KDV2_Satici</button>
+          <button class="sheet-tab" role="tab" aria-selected="false" data-sheet="s3">3_KDV1_Beyanname</button>
+          <button class="sheet-tab" role="tab" aria-selected="false" data-sheet="s4">4_Tevkifat_Ek</button>
+          <button class="sheet-tab" role="tab" aria-selected="false" data-sheet="s5">5_Luca_Tahakkuk</button>
+          <button class="sheet-tab" role="tab" aria-selected="false" data-sheet="s6">6_Mutabakat</button>
+          <button class="sheet-tab" role="tab" aria-selected="false" data-sheet="s7">7_Tam_Istisna</button>
+          <button class="sheet-tab" role="tab" aria-selected="false" data-sheet="s8">Fatura Tarih (7 Gün)</button>
+          <button class="sheet-tab" role="tab" aria-selected="false" data-sheet="s9">Luca_Mutabakat</button>
+          <button class="sheet-tab pdf-tab" role="tab" aria-selected="false" data-sheet="pdf">PDF (3 Bölüm)</button>
+        </div>
+
+        <div class="sheet-body">
+          <!-- s1 -->
+          <div class="sheet-panel active" id="sheet-s1">
+            <div class="sheet-desc">
+              <p>Sorumlu sıfatıyla beyan edilecek KDV-2 özet matrah ve ödenecek vergi satırı.</p>
+              <code>1_KDV2_Beyanname</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th>e-Beyan Sekmesi</th><th>Satır / Kod</th><th>Açıklama</th><th class="num">Matrah (TL)</th><th class="num">Vergi (TL)</th></tr></thead>
+                <tbody>
+                  <tr class="total"><td>Matrah ve Vergi Bildirimi</td><td>Sorumlu Sıfatı</td><td>KDV-2 Kesinti Yapılan İşlemler ve Ödenecek Vergi</td><td class="num">91.200,00</td><td class="num">9.120,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- s2 -->
+          <div class="sheet-panel" id="sheet-s2">
+            <div class="sheet-desc">
+              <p>Tüzel ve gerçek kişi (<code>cac:Person</code>) satıcılar dahil tevkifatlı alış listesi ve <code>SUM</code> dip toplamı.</p>
+              <code>=SUM(F2:F3) · =SUM(H2:H3)</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th>VKN / TCKN</th><th>Satıcı Unvanı</th><th>Tarih</th><th>Seri / Sıra No</th><th class="ctr">Kod</th><th class="num">Matrah</th><th class="num">KDV</th><th class="num">Tevkifat</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">2222222222</td><td>ÖRNEK TEMİZLİK LTD. ŞTİ.</td><td class="mono">2026-11-12</td><td class="mono">TMZ2026000000142</td><td class="ctr mono">604</td><td class="num">64.000,00</td><td class="num">12.800,00</td><td class="num">6.400,00</td></tr>
+                  <tr><td class="mono">11111111111</td><td>AHMET YILMAZ (Gerçek Kişi)</td><td class="mono">2026-11-18</td><td class="mono">AYM2026000000019</td><td class="ctr mono">624</td><td class="num">27.200,00</td><td class="num">5.440,00</td><td class="num">2.720,00</td></tr>
+                  <tr class="total"><td></td><td>TOPLAM</td><td></td><td></td><td></td><td class="num">91.200,00</td><td class="num">18.240,00</td><td class="num">9.120,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- s3 -->
+          <div class="sheet-panel" id="sheet-s3">
+            <div class="sheet-desc">
+              <p>GİB yeni e-Beyan sekmeleriyle birebir hizalı KDV-1 matrah, 108/109/103 indirim, istisna ve POS satırları.</p>
+              <code>3_KDV1_Beyanname</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th>e-Beyan Sekmesi</th><th>Kod</th><th>Satır Açıklaması</th><th class="num">Matrah (TL)</th><th class="num">KDV Tutarı (TL)</th></tr></thead>
+                <tbody>
+                  <tr><td>Matrah - Tevkifat Uygulanmayan</td><td class="mono">1100</td><td>%10 Oranlı Teslim ve Hizmetler</td><td class="num">242.500,00</td><td class="num">24.250,00</td></tr>
+                  <tr><td>Matrah - Tevkifat Uygulanmayan</td><td class="mono">1100</td><td>%20 Oranlı Teslim ve Hizmetler</td><td class="num">720.000,00</td><td class="num">144.000,00</td></tr>
+                  <tr><td>Matrah - Kısmi Tevkifat</td><td class="mono">606</td><td>Kısmi Tevkifat Uygulanan İşlemler (Satıcı Payı)</td><td class="num">160.000,00</td><td class="num">16.000,00</td></tr>
+                  <tr class="total"><td>Matrah Toplam</td><td class="mono">TOPLAM</td><td>Toplam Matrah ve Hesaplanan KDV</td><td class="num">1.122.500,00</td><td class="num">184.250,00</td></tr>
+                  <tr><td>İndirimler</td><td class="mono">101</td><td>Önceki Dönemden Devreden KDV (PDF)</td><td class="num">0,00</td><td class="num">42.180,45</td></tr>
+                  <tr><td>İndirimler</td><td class="mono">108</td><td>Yurtiçi Alımlara İlişkin İndirilecek KDV</td><td class="num">0,00</td><td class="num">110.520,20</td></tr>
+                  <tr><td>İndirimler</td><td class="mono">109</td><td>Sorumlu Sıfatıyla Beyan Edilen KDV (7491 SK)</td><td class="num">0,00</td><td class="num">9.120,00</td></tr>
+                  <tr class="total"><td>Sonuç Hesapları</td><td class="mono">ÖDENECEK</td><td>Ödenmesi Gereken Katma Değer Vergisi</td><td class="num">0,00</td><td class="num">22.429,35</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- s4 -->
+          <div class="sheet-panel" id="sheet-s4">
+            <div class="sheet-desc">
+              <p>KDV oranı ve tevkifat oranına göre gruplanmış, ara toplamlı giden kısmi tevkifat ek listesi.</p>
+              <code>4_KDV1_Tevkifat_Ek_Listesi</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th>Alıcı VKN</th><th>Alıcı Unvanı</th><th>Fatura No</th><th class="ctr">Kod</th><th class="num">KDV %</th><th class="num">Tev. %</th><th class="num">Matrah</th><th class="num">Alıcı Tevkif</th><th class="num">Satıcı Beyan</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">3333333333</td><td>ANADOLU LOJİSTİK A.Ş.</td><td class="mono">ORN2026000000311</td><td class="ctr mono">606</td><td class="num">20,00</td><td class="num">50,00</td><td class="num">100.000,00</td><td class="num">10.000,00</td><td class="num">10.000,00</td></tr>
+                  <tr><td class="mono">4444444444</td><td>MARMARA DEPO LTD. ŞTİ.</td><td class="mono">ORN2026000000318</td><td class="ctr mono">606</td><td class="num">20,00</td><td class="num">50,00</td><td class="num">60.000,00</td><td class="num">6.000,00</td><td class="num">6.000,00</td></tr>
+                  <tr class="total"><td></td><td>ARA TOPLAM (Kod 606 — %20 / 5/10)</td><td>2 Adet</td><td></td><td></td><td></td><td class="num">160.000,00</td><td class="num">16.000,00</td><td class="num">16.000,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- s5 -->
+          <div class="sheet-panel" id="sheet-s5">
+            <div class="sheet-desc">
+              <p>Borç = Alacak eşitliği Python içinde zorunlu olarak doğrulanan Luca KDV tahakkuk ve mahsup fişi.</p>
+              <code>5_Luca_KDV_Tahakkuk_Fisi</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th>Tür</th><th>Evrak No</th><th>Tarih</th><th>Hesap Kodu</th><th>Hesap Adı</th><th>Açıklama</th><th class="num">Borç (TL)</th><th class="num">Alacak (TL)</th></tr></thead>
+                <tbody>
+                  <tr><td class="ctr mono">MF</td><td class="mono">KDV-TAH</td><td class="mono">30.11.2026</td><td class="mono">391.01.10</td><td>%10 Hesaplanan KDV</td><td>2026-11 KDV Tahakkuku</td><td class="num">24.250,00</td><td class="num">0,00</td></tr>
+                  <tr><td class="ctr mono">MF</td><td class="mono">KDV-TAH</td><td class="mono">30.11.2026</td><td class="mono">391.01.20</td><td>%20 Hesaplanan KDV</td><td>2026-11 KDV Tahakkuku</td><td class="num">144.000,00</td><td class="num">0,00</td></tr>
+                  <tr><td class="ctr mono">MF</td><td class="mono">KDV-TAH</td><td class="mono">30.11.2026</td><td class="mono">391.03</td><td>Tevkifatlı Satış KDV</td><td>2026-11 KDV Tahakkuku</td><td class="num">16.000,00</td><td class="num">0,00</td></tr>
+                  <tr><td class="ctr mono">MF</td><td class="mono">KDV-TAH</td><td class="mono">30.11.2026</td><td class="mono">190.01.0001</td><td>Devreden KDV</td><td>2026-11 Önceki Devir Mahsubu</td><td class="num">0,00</td><td class="num">42.180,45</td></tr>
+                  <tr><td class="ctr mono">MF</td><td class="mono">KDV-TAH</td><td class="mono">30.11.2026</td><td class="mono">191.108.20</td><td>İndirilecek KDV</td><td>2026-11 KDV Mahsubu</td><td class="num">0,00</td><td class="num">110.520,20</td></tr>
+                  <tr><td class="ctr mono">MF</td><td class="mono">KDV-TAH</td><td class="mono">30.11.2026</td><td class="mono">191.109</td><td>Sorumlu Sıfatı KDV-2</td><td>2026-11 KDV Mahsubu</td><td class="num">0,00</td><td class="num">9.120,00</td></tr>
+                  <tr><td class="ctr mono">MF</td><td class="mono">KDV-TAH</td><td class="mono">30.11.2026</td><td class="mono">360.01</td><td>Ödenecek KDV</td><td>2026-11 KDV-1 Tahakkuku</td><td class="num">0,00</td><td class="num">22.429,35</td></tr>
+                  <tr class="total"><td></td><td></td><td></td><td></td><td>FİŞ TOPLAMI</td><td></td><td class="num">184.250,00</td><td class="num">184.250,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- s6 -->
+          <div class="sheet-panel" id="sheet-s6">
+            <div class="sheet-desc">
+              <p>Çapraz kontroller, nihai denetim kararı, Binek/950 KKEG notları ve dinamik <code>SUMIF/COUNTIF</code> alt toplamları.</p>
+              <code>=SUMIF(...) · =COUNTIF(...)</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th>Denetim Kontrolü</th><th class="num">Kaynak 1 (TL)</th><th class="num">Kaynak 2 (TL)</th><th class="num">Fark (TL)</th><th>Durum / Açıklama</th></tr></thead>
+                <tbody>
+                  <tr><td>Brüt Satışlar (600-602) vs Beyanname Matrahı</td><td class="num">1.496.700,00</td><td class="num">1.496.700,00</td><td class="num">0,00</td><td>600+601+602 - (611+612) mutabakatı (301 istisna dahil)</td></tr>
+                  <tr><td>Giden XML + Z Raporu KDV vs Mizan 391</td><td class="num">184.250,00</td><td class="num">184.250,00</td><td class="num">0,00</td><td>Hesaplanan KDV çapraz kontrolü</td></tr>
+                  <tr><td>Önceki Beyanname PDF vs Mizan 190</td><td class="num">42.180,45</td><td class="num">42.180,45</td><td class="num">0,00</td><td>Devreden KDV mutabakatı</td></tr>
+                  <tr class="total"><td>ALT TOPLAM — 191 UTTS (PS)</td><td class="num">18.400,00</td><td class="num">3.680,00</td><td></td><td class="mono">=COUNTIF(...) → 14 kayıt</td></tr>
+                  <tr class="total"><td>GENEL TOPLAM</td><td class="num">18.400,00</td><td class="num">3.680,00</td><td></td><td class="mono">=SUM(...)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- s7 -->
+          <div class="sheet-panel" id="sheet-s7">
+            <div class="sheet-desc">
+              <p>Tam istisna faturası varsa otomatik oluşan, istisna kodu bazlı ara toplamlı ve kur detaylı sekme.</p>
+              <code>7_Tam_Istisna_Fatura_Listesi</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th class="ctr">Kod</th><th>Alıcı VKN</th><th>Alıcı Unvanı</th><th>Tarih</th><th>Fatura No</th><th class="ctr">Döviz</th><th class="num">Kur</th><th class="num">Matrah (TL)</th></tr></thead>
+                <tbody>
+                  <tr><td class="ctr mono">301</td><td class="mono">2222222222</td><td>GLOBAL BUYER GMBH</td><td class="mono">2026-11-09</td><td class="mono">IHR2026000000044</td><td class="ctr mono">EUR</td><td class="num">37,42</td><td class="num">374.200,00</td></tr>
+                  <tr class="total"><td class="ctr mono">301</td><td></td><td>ARA TOPLAM (İstisna Kodu: 301)</td><td>1 Adet</td><td></td><td></td><td></td><td class="num">374.200,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- s8 -->
+          <div class="sheet-panel" id="sheet-s8">
+            <div class="sheet-desc">
+              <p>VUK m. 231/5 kapsamında 7 günü aşan giden faturalar kırmızı, gelen faturalar sarı vurgulanır; yön ayrımı kalın çizgilidir.</p>
+              <code>Fatura Tarih Kontrol (7 Gün)</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th class="ctr">Yön</th><th>Fatura No</th><th class="ctr">Fatura Üzeri Tarih</th><th class="ctr">Fiilen Kesildiği Tarih</th><th class="num">Fark (Gün)</th><th>Durum / Risk Notu</th></tr></thead>
+                <tbody>
+                  <tr class="row-err"><td class="ctr">Giden</td><td class="mono">ORN2026000000325</td><td class="ctr mono">2026-11-02 10:15:00</td><td class="ctr mono">2026-11-12 16:40:22</td><td class="num">10</td><td>Geç Düzenleme (&gt;7 Gün) - İnceleme Riski</td></tr>
+                  <tr><td class="ctr">Giden</td><td class="mono">ORN2026000000311</td><td class="ctr mono">2026-11-05 09:00:00</td><td class="ctr mono">2026-11-07 11:20:05</td><td class="num">2</td><td>Süresinde (≤7 Gün)</td></tr>
+                  <tr class="row-warn"><td class="ctr">Gelen</td><td class="mono">TED2026000000801</td><td class="ctr mono">2026-11-01 08:30:00</td><td class="ctr mono">2026-11-10 14:12:09</td><td class="num">9</td><td>Geç Düzenlenmiş (&gt;7 Gün) - Bilgi (Satıcı Kaynaklı)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- s9 -->
+          <div class="sheet-panel" id="sheet-s9">
+            <div class="sheet-desc">
+              <p><code>luca-muavin</code> entegrasyonuyla renk kodlu <code>EF/EA</code>, <code>PS/UTTS</code> ve <code>MF/ÖKC</code> fark dökümü ve <code>SUBTOTAL(9,...)</code> başlığı.</p>
+              <code>=SUBTOTAL(9,G14:G99)</code>
+            </div>
+            <div class="table-wrap">
+              <table class="xl">
+                <thead><tr><th>Durum / Kova</th><th class="ctr">Grup</th><th class="ctr">Tür</th><th>Belge No</th><th>Fiş No</th><th>Cari / Açıklama</th><th class="num">XML KDV</th><th class="num">Luca KDV</th><th class="num">Fark</th></tr></thead>
+                <tbody>
+                  <tr><td class="pill-err">XMLDE_VAR_LUCADA_YOK</td><td class="ctr mono">191</td><td class="ctr mono">-</td><td class="mono">ABC2026000000712</td><td class="mono">-</td><td>ÖRNEK TEDARİKÇİ A.Ş.</td><td class="num">1.840,00</td><td class="num">0,00</td><td class="num">1.840,00</td></tr>
+                  <tr><td class="pill-warn">LUCADA_VAR_XMLDE_YOK</td><td class="ctr mono">191</td><td class="ctr mono">EA</td><td class="mono">XYZ2026000000018</td><td class="mono">00142</td><td>Ofis gideri e-Arşiv</td><td class="num">0,00</td><td class="num">420,00</td><td class="num">-420,00</td></tr>
+                  <tr><td class="pill-ps">PS/UTTS</td><td class="ctr mono">191</td><td class="ctr mono">PS</td><td class="mono">UTTS-0881</td><td class="mono">00167</td><td>Akaryakıt UTTS pompa fişi</td><td class="ctr">-</td><td class="num">3.680,00</td><td class="num">0,00</td></tr>
+                  <tr><td class="pill-mf">MF/OKC</td><td class="ctr mono">391</td><td class="ctr mono">MF</td><td class="mono">Z-0029</td><td class="mono">00190</td><td>Gün sonu Z raporu</td><td class="ctr">-</td><td class="num">14.200,00</td><td class="num">0,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- PDF -->
+          <div class="sheet-panel" id="sheet-pdf">
+            <div class="sheet-desc">
+              <p>Türkçe font gömülü, A4 baskıya hazır 3 bölümlü yönetici özeti ve onay öncesi denetim sayfası (<code>reportlab</code>).</p>
+              <code>KDV1_KDV2_Taslak.pdf</code>
+            </div>
+            <div class="pdf-grid">
+              <div class="pdf-page">
+                <div class="pdf-page-head"><span>Sayfa 1</span><span>KDV-1 TASLAĞI</span></div>
+                <div class="pdf-box-warn">DİKKAT: DENETİM UYARISI MEVCUTSA ÜST BANNER</div>
+                <h4>KDV-1 Beyanname Taslağı</h4>
+                <div class="pdf-line"><span>%20 Teslim ve Hizmetler</span><span>144.000,00</span></div>
+                <div class="pdf-line"><span>Kısmi Tevkifat (Satıcı Payı)</span><span>16.000,00</span></div>
+                <div class="pdf-line"><span>101 Önceki Devir</span><span>42.180,45</span></div>
+                <div class="pdf-line"><span>108 Yurtiçi İndirilecek</span><span>110.520,20</span></div>
+                <div class="pdf-line"><strong>Ödenecek KDV</strong><strong>22.429,35</strong></div>
+              </div>
+              <div class="pdf-page">
+                <div class="pdf-page-head"><span>Sayfa 2</span><span>EK LİSTELER &amp; KDV-2</span></div>
+                <h4>Tevkifat, KDV-2 ve Tam İstisna</h4>
+                <div class="pdf-line"><span>A. Giden Tevkifat Ek Listesi</span><span>2 satır</span></div>
+                <div class="pdf-line"><span>B. KDV-2 Satıcı Listesi</span><span>9.120,00</span></div>
+                <div class="pdf-line"><span>C. Tam İstisna (201/242/301)</span><span>374.200,00</span></div>
+                <div class="pdf-line" style="margin-top:8px;border:0;color:#6c7d90;"><span>Otomatik font küçültmeli tablo yerleşimi (4.3–6.6 pt)</span></div>
+              </div>
+              <div class="pdf-page">
+                <div class="pdf-page-head"><span>Sayfa 3</span><span>NİHAİ DENETİM</span></div>
+                <h4>Özet Mutabakat ve Karar</h4>
+                <div class="pdf-line"><span>Toplam Hesaplanan (391)</span><span>184.250,00</span></div>
+                <div class="pdf-line"><span>Ödenecek KDV-1</span><span>22.429,35</span></div>
+                <div class="pdf-line"><span>KDV-2 Ödenecek (360.02)</span><span>9.120,00</span></div>
+                <div class="pdf-box-ok">NİHAİ KARAR: XML kaynaklı uyumsuzluk yoktur.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modes & CLI Flags -->
+  <section id="modlar" class="surface-band">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">Çalışma Modları &amp; Parametreler</div>
+        <h2>İster klasik klasör denetimi, ister tam otomatik paket.</h2>
+        <p><code>kdv-paket</code> aynı çekirdeği <code>--auto</code> bayrağıyla çağırır; SAP FBL3N ise dosya içeriğinden otomatik algılanır.</p>
+      </div>
+
+      <div class="modes-grid">
+        <div class="mode-card featured">
+          <div class="mode-head">
+            <span class="mode-cmd">kdv-paket .</span>
+            <span class="mode-badge">Önerilen</span>
+          </div>
+          <p><code>kdv-taslak --auto</code> kısayolu. Klasördeki Mizan, Muavin, Yevmiye Defteri ve XML/ZIP dosyalarını kendisi eşleştirir.</p>
+          <ul class="mode-list">
+            <li>Önce <code>luca-muavin</code> KDV kontrol dosyasını üretir.</li>
+            <li>XML/ZIP varsa <code>Luca_Mutabakat</code> sekmesini otomatik ekler.</li>
+            <li>XML yoksa bile yalnızca Luca KDV Kontrol raporunu çıkarır.</li>
+          </ul>
+        </div>
+
+        <div class="mode-card">
+          <div class="mode-head">
+            <span class="mode-cmd">kdv-taslak .</span>
+            <span class="mode-badge navy">Standart</span>
+          </div>
+          <p>Mizan/Muavin, önceki dönem KDV-1 PDF ve e-Fatura/e-Arşiv ZIP paketleriyle doğrudan taslak beyanname motoru.</p>
+          <ul class="mode-list">
+            <li>9 sekmeli Excel ve 3 bölümlü PDF üretir.</li>
+            <li><code>--luca-defter</code> / <code>--luca-mizan</code> ile manuel mutabakat açılabilir.</li>
+          </ul>
+        </div>
+
+        <div class="mode-card">
+          <div class="mode-head">
+            <span class="mode-cmd">SAP KDV-2 (Oto)</span>
+            <span class="mode-badge navy">FBL3N</span>
+          </div>
+          <p>Klasörde <code>Alternative Account No.</code> sütunlu bir FBL3N dosyası algılandığında otomatik çalışır.</p>
+          <ul class="mode-list">
+            <li>5 sekmeli <code>SAP_KDV2_Taslak.xlsx</code> üretir.</li>
+            <li>XML kısmi + SAP yurtdışı/XML-dışı birleşik beyan toplamı.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flags-box">
+        <div class="flags-head">CLI Seçenekleri Referansı — kdv-taslak --help</div>
+        <div class="flags-grid">
+          <div class="flag-item"><code>--auto</code><span>Mizan, Muavin, Yevmiye ve XML/ZIP dosyalarını otomatik tanıyıp tüm çıktıları üretir.</span></div>
+          <div class="flag-item"><code>--dir YOL</code><span>Çalışma klasörü (varsayılan: mevcut dizin).</span></div>
+          <div class="flag-item"><code>--donem YYYY-AA</code><span>Otomatik tespit yerine beyanname dönemini elle belirtir.</span></div>
+          <div class="flag-item"><code>--sirket "UNVAN"</code><span>Raporlarda kullanılacak şirket ünvanını override eder.</span></div>
+          <div class="flag-item"><code>--kdv2-odenmedi</code><span>7491 SK gereği ödenmeyen KDV-2 tutarını 109 indiriminden çıkarır.</span></div>
+          <div class="flag-item"><code>--sifir-devir</code><span>Önceki dönem devreden KDV sıfırsa zorunlu onay bayrağı.</span></div>
+          <div class="flag-item"><code>--pos TUTAR</code><span>Kredi kartı (POS) hasılatı tutarını elle belirtir.</span></div>
+          <div class="flag-item"><code>--sap-hesap KOD</code><span>SAP FBL3N KDV-2 Alternative Account No. override.</span></div>
+          <div class="flag-item"><code>--utc</code><span><code>SigningTime</code> değerini Istanbul (UTC+3) yerine UTC olarak gösterir.</span></div>
+          <div class="flag-item"><code>--luca-defter YOL</code><span><code>Luca_Mutabakat</code> sekmesi için Full Muavin veya Yevmiye Defteri.</span></div>
+          <div class="flag-item"><code>--luca-mizan YOL</code><span>190 devir ve K6 mutabakatı için Luca Kümülatif Mizan.</span></div>
+          <div class="flag-item"><code>kdv_profil.toml</code><span>Özel hesap kodları ve fiş parametreleri (klasör içi önceliklidir).</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Install -->
+  <section id="kurulum">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">Kurulum</div>
+        <h2>İki dakikada sisteminizde hazır.</h2>
+        <p><code>uv</code> ile izole CLI aracı olarak kurulur; mevcut Python ortamınızı kirletmez. Tek satırla güncellenir veya kaldırılır.</p>
+      </div>
+
+      <div class="install-grid">
+        <div class="install-card">
+          <div class="os-tabs" role="tablist" aria-label="İşletim sistemi">
+            <button class="os-tab" role="tab" aria-selected="true" data-os="linux">Linux (Arch / Debian / Fedora)</button>
+            <button class="os-tab" role="tab" aria-selected="false" data-os="win">Windows 11 (PowerShell)</button>
+          </div>
+
+          <div class="os-panel active" id="os-linux">
+            <div class="code-step">
+              <div class="code-step-label"><span>1. Ön koşullar (Arch/CachyOS veya Evrensel)</span><button class="copy-btn" data-copy="sudo pacman -S git uv">Kopyala</button></div>
+              <pre>sudo pacman -S git uv
+# Debian / Ubuntu / Fedora:
+curl -LsSf https://astral.sh/uv/install.sh | sh</pre>
+            </div>
+            <div class="code-step">
+              <div class="code-step-label"><span>2. kdv-taslak kurulumu</span><button class="copy-btn" data-copy="uv tool install git+https://github.com/taragay-mk/kdv_taslak.git">Kopyala</button></div>
+              <pre>uv tool install git+https://github.com/taragay-mk/kdv_taslak.git</pre>
+            </div>
+            <div class="code-step">
+              <div class="code-step-label"><span>3. kdv-paket kısayolu ekle (~/.local/bin/kdv-paket)</span><button class="copy-btn" data-copy="printf '#!/usr/bin/env bash\nexec kdv-taslak --auto &quot;$@&quot;\n' &gt; ~/.local/bin/kdv-paket &amp;&amp; chmod +x ~/.local/bin/kdv-paket">Kopyala</button></div>
+              <pre>printf '#!/usr/bin/env bash\nexec kdv-taslak --auto "$@"\n' &gt; ~/.local/bin/kdv-paket
+chmod +x ~/.local/bin/kdv-paket</pre>
+            </div>
+            <div class="code-step">
+              <div class="code-step-label"><span>4. Dönem klasöründe çalıştır</span><button class="copy-btn" data-copy="cd ~/kdv/2026-11_FIRMA &amp;&amp; kdv-paket .">Kopyala</button></div>
+              <pre>cd ~/kdv/2026-11_FIRMA
+kdv-paket .</pre>
+            </div>
+          </div>
+
+          <div class="os-panel" id="os-win">
+            <div class="code-step">
+              <div class="code-step-label"><span>1. Ön koşullar (PowerShell)</span><button class="copy-btn" data-copy="winget install --id Git.Git -e --source winget">Kopyala</button></div>
+              <pre>winget install --id Git.Git -e --source winget
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</pre>
+            </div>
+            <div class="code-step">
+              <div class="code-step-label"><span>2. kdv-taslak kurulumu</span><button class="copy-btn" data-copy="uv tool install git+https://github.com/taragay-mk/kdv_taslak.git">Kopyala</button></div>
+              <pre>uv tool install git+https://github.com/taragay-mk/kdv_taslak.git</pre>
+            </div>
+            <div class="code-step">
+              <div class="code-step-label"><span>3. Dönem klasöründe çalıştır (tam otomatik)</span><button class="copy-btn" data-copy="cd C:\KDV\2026-11_FIRMA; kdv-taslak --auto">Kopyala</button></div>
+              <pre>cd C:\KDV\2026-11_FIRMA
+kdv-taslak --auto</pre>
+            </div>
+            <div class="code-step">
+              <div class="code-step-label"><span>Güncelleme (tüm platformlar)</span><button class="copy-btn" data-copy="uv tool install --force --reinstall git+https://github.com/taragay-mk/kdv_taslak.git">Kopyala</button></div>
+              <pre>uv tool install --force --reinstall git+https://github.com/taragay-mk/kdv_taslak.git</pre>
+            </div>
+          </div>
+        </div>
+
+        <aside class="toml-card">
+          <h3>Örnek Firma Profili (<code>kdv_profil.toml</code>)</h3>
+          <p>Standart TDHP kodları varsayılan olarak gelir. Farklı hesap yapısı olan mükellefler için sadece değişen alanları tanımlamanız yeterli.</p>
+          <pre>[chart]
+kdv_20 = "391.01.20"
+kdv_10 = "391.01.10"
+kdv_tevk = "391.03"
+ind_108_20 = "191.108.20"
+ind_kdv2 = "191.109"
+odenecek_kdv2 = "360.02"
+fis_belge_turu = "MF"
+fis_evrak_no = "KDV-TAH"
+fis_odenecek_kdv = ["360.01", "Ödenecek KDV"]
+matrah_20_accounts = ["600.01"]</pre>
+          <div class="toml-paths">
+            Arama sırası (klasör içi önceliklidir):
+            <code>./kdv_profil.toml</code>
+            <code>~/.config/kdv-taslak/&lt;VKN&gt;.toml</code>
+            <code>%USERPROFILE%\.config\kdv-taslak\&lt;VKN&gt;.toml</code>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <strong style="color:#fff;">kdv-paket</strong> · <code>kdv-taslak v2.0.1</code> — Çoklu Şirket KDV-1 &amp; KDV-2 Denetim Motoru
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/taragay-mk/kdv_taslak" target="_blank" rel="noopener">Depo</a>
+          <a href="https://github.com/taragay-mk/kdv_taslak/issues" target="_blank" rel="noopener">Hata Bildir</a>
+          <a href="https://github.com/taragay-mk/luca-muavin" target="_blank" rel="noopener">luca-muavin</a>
+          <span>MIT Lisansı</span>
+        </div>
+        <div class="footer-note">
+          Not: Bu araç, mükellef verilerini tamamen yerel bilgisayarınızda işleyerek <strong>taslak</strong> beyanname ve denetim raporları üretir. Resmi e-Beyan gönderimi öncesi nihai mevzuat kontrolü ve sorumluluk beyannameyi onaylayan SMMM/mükellefe aittir. Sayfadaki tüm şirket, VKN ve tutarlar temsilidir.
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      function bindTabs(selector, attr, panelPrefix) {
+        var tabs = document.querySelectorAll(selector);
+        tabs.forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            var target = tab.getAttribute(attr);
+            tabs.forEach(function (t) { t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+            var parent = tab.closest(".terminal, .explorer, .install-card");
+            if (!parent) return;
+            parent.querySelectorAll("[id^='" + panelPrefix + "']").forEach(function (p) {
+              p.classList.toggle("active", p.id === panelPrefix + target);
+            });
+          });
+        });
+      }
+
+      bindTabs(".term-tab", "data-term", "term-");
+      bindTabs(".sheet-tab", "data-sheet", "sheet-");
+      bindTabs(".os-tab", "data-os", "os-");
+
+      document.querySelectorAll(".copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.getAttribute("data-copy") || "";
+          if (!navigator.clipboard) return;
+          navigator.clipboard.writeText(text).then(function () {
+            var orig = btn.textContent;
+            btn.textContent = "Kopyalandı ✓";
+            btn.classList.add("copied");
+            setTimeout(function () {
+              btn.textContent = orig;
+              btn.classList.remove("copied");
+            }, 1600);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 Luca Mizan/Muavin çıktıları ile GİB e-Fatura / e-Arşiv XML belgelerini çapraz kontrol ederek **KDV-1 ve KDV-2 taslak beyanname** raporları (`.xlsx` ve `.pdf`) üreten Python CLI aracı.
 
+**[→ Ürün Tanıtım Sayfası (GitHub Pages)](https://taragay-mk.github.io/kdv_taslak/)** · [Kaynak (`docs/index.html`)](docs/index.html)
+
 ## Özellikler
 
 - **GİB XML – Mizan Mutabakatı:** Standart `191` / `391` hesapları ile e-Fatura / e-Arşiv XML toplamlarını karşılaştırır, eksik veya hatalı kayıtları raporlar.
