@@ -17,6 +17,23 @@ from .reporters import build_excel, build_pdf
 from .sap_kdv2 import build_sap_kdv2_excel, collect_kdv2_xmls, detect_sap_fbl3n, parse_sap_fbl3n, reconcile_sap_kdv2
 
 
+def _warning_style(text: str) -> str:
+    if text.startswith("BİLGİ"):
+        return "green" if "Tam Mutabakat" in text else "dim cyan"
+    if "KRİTİK" in text or text.startswith("ALARM") or "XML Mutabakat Farkı" in text or "TUTAR FARKI" in text:
+        return "red"
+    return "yellow"
+
+
+def _print_warnings(console: Console, warnings: list[str]) -> None:
+    if not warnings:
+        return
+    console.print("\n[dim]DENETİM BİLGİ VE UYARI SATIRLARI[/dim]")
+    for w in warnings:
+        style = _warning_style(w)
+        console.print(f"[{style}]• {w}[/{style}]")
+
+
 def _run_sap_kdv2(
     work_dir: Path,
     sap_xlsx: Path,
@@ -59,14 +76,12 @@ def _run_sap_kdv2(
     tbl.add_row("SAP FBL3N Net Bakiye", fmt_tr(res["sap_net_toplam"]))
     tbl.add_row("Beyan – SAP Farkı", fmt_tr(res["net_fark"]))
     tbl.add_row("Önceki Dönem Ödemesi (B1)", fmt_tr(res["payment_total"]))
+    console.print()
     console.print(tbl)
-
-    for w in res["warnings"]:
-        style = "cyan" if w.startswith("BİLGİ") else "yellow"
-        console.print(f"[{style}]• {w}[/{style}]")
+    _print_warnings(console, res["warnings"])
 
     print_date_audit_tables(console, res["fatura_tarih_kontrol"], use_utc=args.utc)
-    console.print(f"[bold green]✓ Üretildi (SAP KDV-2 Modu):[/bold green] {out_xlsx.name}")
+    console.print(f"\n[green]✓ Üretildi (SAP KDV-2 Modu):[/green] {out_xlsx.name}")
 
 
 def _finalize_luca_kdv_output(
@@ -256,21 +271,28 @@ def main():
         tbl.add_row("Ödenecek KDV (KDV-1)", fmt_tr(data["odenecek_kdv"]))
         tbl.add_row("Sonraki Döneme Devreden KDV", fmt_tr(data["sonraki_devreden_kdv"]))
         tbl.add_row("KDV-2 Ödenecek (360.02)", fmt_tr(data["kdv2_odenecek"]))
+        if "YOKTUR" in data["denetim_hukmu"]:
+            panel_style = "green"
+        elif "TESPİT EDİLDİ" in data["denetim_hukmu"]:
+            panel_style = "red"
+        else:
+            panel_style = "yellow"
+        console.print()
         console.print(tbl)
+        console.print()
         console.print(
             Panel(
                 data["denetim_hukmu"],
                 title="NİHAİ DENETİM KARARI",
-                border_style="green" if "YOKTUR" in data["denetim_hukmu"] else "yellow",
+                border_style=panel_style,
+                padding=(0, 1),
             )
         )
 
-        for w in data["audit_warnings"]:
-            style = "cyan" if w.startswith("BİLGİ") else "yellow"
-            console.print(f"[{style}]• {w}[/{style}]")
+        _print_warnings(console, data["audit_warnings"])
 
         print_date_audit_tables(console, data["fatura_tarih_kontrol"], use_utc=args.utc)
-        console.print(f"[bold green]✓ Üretildi:[/bold green] {out_xlsx.name} | {out_pdf.name}")
+        console.print(f"\n[green]✓ Üretildi:[/green] {out_xlsx.name} | {out_pdf.name}")
     except Exception as exc:
         console.print(f"[bold red]İŞLEM DURDURULDU:[/bold red] {exc}")
         sys.exit(1)

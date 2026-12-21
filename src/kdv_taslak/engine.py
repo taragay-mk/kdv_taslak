@@ -232,6 +232,37 @@ def _compute_istisna_groups(giden_normal: list[InvoiceItem]) -> tuple[dict[str, 
     return istisna_gruplari, istisna_faturalar, sum(istisna_gruplari.values(), Decimal("0.00"))
 
 
+def _append_rate_matrah_warning(
+    label: str,
+    rate_val: Decimal,
+    xml_m: Decimal,
+    mizan_m: Decimal,
+    ters_kdv: Decimal,
+    audit_warnings: list[str],
+) -> None:
+    if abs(xml_m - mizan_m) <= Decimal("1.00"):
+        return
+    if ters_kdv > Decimal("0.00"):
+        ters_m = (ters_kdv / (rate_val / Decimal("100"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        net_f = (xml_m - ters_m - mizan_m).quantize(Decimal("0.01"))
+        if abs(net_f) <= Decimal("1.00"):
+            audit_warnings.append(
+                f"BİLGİ ({label} Matrah Mutabakatı - 391 ters kayıt/düzeltme kaynaklı): "
+                f"Giden XML + Z Raporu ({fmt_tr(xml_m)}) - Ters Kayıt Matrah Karşılığı ({fmt_tr(ters_m)}) "
+                f"= 391 Mizan Türetilen ({fmt_tr(mizan_m)}) [Net Fark: {fmt_tr(net_f)} TL]"
+            )
+            return
+        audit_warnings.append(
+            f"{label} Matrah Farkı: Giden XML + Z Raporu ({fmt_tr(xml_m)}) "
+            f"!= 391 Mizan Türetilen ({fmt_tr(mizan_m)}) "
+            f"(391 ters kayıt/düzeltme kaynaklı kısmi etki: -{fmt_tr(ters_m)} TL matrah)"
+        )
+        return
+    audit_warnings.append(
+        f"{label} Matrah Farkı: Giden XML + Z Raporu ({fmt_tr(xml_m)}) != 391 Mizan Türetilen ({fmt_tr(mizan_m)})"
+    )
+
+
 def _compute_rate_matrah_and_z_check(
     ledger: MizanLedger,
     muavin: list[MuavinRow],
@@ -241,6 +272,7 @@ def _compute_rate_matrah_and_z_check(
     kdv_20: Decimal,
     chart_cfg: dict,
     audit_warnings: list[str],
+    ters_kdv_by_rate: dict[Decimal, Decimal] | None = None,
 ) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
     matrah_01 = (
         (kdv_01 / Decimal("0.01")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if kdv_01 > 0 else Decimal("0.00")
@@ -283,6 +315,7 @@ def _compute_rate_matrah_and_z_check(
         else:
             z_kdv_by_rate[Decimal("20.00")] += r.amount
 
+    ters_map = ters_kdv_by_rate or {}
     for rate_val, mizan_m, label in (
         (Decimal("1.00"), matrah_01, "%1"),
         (Decimal("10.00"), matrah_10, "%10"),
@@ -295,11 +328,9 @@ def _compute_rate_matrah_and_z_check(
             else Decimal("0.00")
         )
         xml_m = xml_matrah_by_rate[rate_val] + z_m
-        if abs(xml_m - mizan_m) > Decimal("1.00"):
-            audit_warnings.append(
-                f"{label} Matrah Farkı: Giden XML + Z Raporu ({fmt_tr(xml_m)}) "
-                f"!= 391 Mizan Türetilen ({fmt_tr(mizan_m)})"
-            )
+        _append_rate_matrah_warning(
+            label, rate_val, xml_m, mizan_m, ters_map.get(rate_val, Decimal("0.00")), audit_warnings
+        )
     return matrah_01, matrah_10, matrah_20, kdv_20_final, kusurat_391_20, sum(z_kdv_by_rate.values(), Decimal("0.00"))
 
 
@@ -337,21 +368,43 @@ def _compute_kdv1_output(
     all_391_leaves = ledger.leaves("391")
 
     def sum_391_group(key: str) -> Decimal:
-        return sum(
-            (ledger.sum_prefix(p, "raw_alacak") for p in dict.fromkeys(groups_391[key])), Decimal("0.00")
-        ).quantize(Decimal("0.01"))
+        return sum((ledger.sum_prefix(p, "alacak") for p in dict.fromkeys(groups_391[key])), Decimal("0.00")).quantize(
+            Decimal("0.01")
+        )
 
     kdv_20_raw = sum_391_group("kdv_20")
     kdv_10 = sum_391_group("kdv_10")
     kdv_tevk_satici = sum_391_group("kdv_tevk")
     kdv_01 = sum_391_group("kdv_01")
-    toplam_391_mizan = ledger.sum_prefix("391", "raw_alacak")
+    toplam_391_mizan = ledger.sum_prefix("391", "alacak")
+
+    ters_391_rows = [r for r in all_391_leaves if r.borc > Decimal("0.00")]
+    ters_391_borc = sum((r.borc for r in ters_391_rows), Decimal("0.00")).quantize(Decimal("0.01"))
+    ters_kdv_by_rate = {
+        Decimal("1.00"): sum(
+            (ledger.sum_prefix(p, "raw_borc") for p in dict.fromkeys(groups_391["kdv_01"])), Decimal("0.00")
+        ).quantize(Decimal("0.01")),
+        Decimal("10.00"): sum(
+            (ledger.sum_prefix(p, "raw_borc") for p in dict.fromkeys(groups_391["kdv_10"])), Decimal("0.00")
+        ).quantize(Decimal("0.01")),
+        Decimal("20.00"): sum(
+            (ledger.sum_prefix(p, "raw_borc") for p in dict.fromkeys(groups_391["kdv_20"])), Decimal("0.00")
+        ).quantize(Decimal("0.01")),
+    }
+    ters_matrah_toplam = sum(
+        (
+            (ters_kdv_by_rate[r] / (r / Decimal("100"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            for r in _STD_RATES
+            if ters_kdv_by_rate[r] > Decimal("0.00")
+        ),
+        Decimal("0.00"),
+    ).quantize(Decimal("0.01"))
 
     giden_normal, giden_iade_matrah, atik_matrah = _classify_outgoing_invoices(invoices, audit_warnings)
     tevkifat_gruplari, kdv1_tevk, tevk_matrah = _compute_tevkifat_groups(giden_normal, kdv_tevk_satici, audit_warnings)
     istisna_gruplari, istisna_faturalar, toplam_istisna_matrah = _compute_istisna_groups(giden_normal)
     matrah_01, matrah_10, matrah_20, kdv_20, kusurat_391_20, z_raporu_391_kdv = _compute_rate_matrah_and_z_check(
-        ledger, muavin, giden_normal, kdv_01, kdv_10, kdv_20_raw, chart_cfg, audit_warnings
+        ledger, muavin, giden_normal, kdv_01, kdv_10, kdv_20_raw, chart_cfg, audit_warnings, ters_kdv_by_rate
     )
 
     net_satis_mizan = (
@@ -366,17 +419,40 @@ def _compute_kdv1_output(
     matrah_mizan_farki = (net_satis_mizan - hesaplanan_toplam_matrah).quantize(Decimal("0.01"))
     if abs(matrah_mizan_farki) > Decimal("2.00"):
         aciklanan = atik_matrah + giden_iade_matrah
-        if aciklanan > Decimal("0.00") and abs(abs(matrah_mizan_farki) - aciklanan) <= Decimal("2.00"):
+        if ters_matrah_toplam > Decimal("0.00") and abs(matrah_mizan_farki - ters_matrah_toplam) <= Decimal("2.00"):
+            audit_warnings.append(
+                f"BİLGİ (600-602 Matrah Mutabakatı - 391 ters kayıt/düzeltme kaynaklı): "
+                f"Brüt Satış ({fmt_tr(net_satis_mizan)}) ile Beyanname Matrahı "
+                f"({fmt_tr(hesaplanan_toplam_matrah)}) arasındaki {fmt_tr(abs(matrah_mizan_farki))} TL fark "
+                f"391 ters kayıt/düzeltme kaynaklıdır."
+            )
+        elif aciklanan > Decimal("0.00") and abs(abs(matrah_mizan_farki) - aciklanan) <= Decimal("2.00"):
             audit_warnings.append(
                 f"BİLGİ (600-602 Matrah Mutabakatı): Brüt Satış ({fmt_tr(net_satis_mizan)}) ile "
                 f"Beyanname Matrahı ({fmt_tr(hesaplanan_toplam_matrah)}) arasındaki "
                 f"{fmt_tr(abs(matrah_mizan_farki))} TL fark ATİK/Alış İadesi satışlarından kaynaklanmaktadır."
             )
+        elif (
+            aciklanan > Decimal("0.00")
+            and ters_matrah_toplam > Decimal("0.00")
+            and abs(abs(matrah_mizan_farki - ters_matrah_toplam) - aciklanan) <= Decimal("2.00")
+        ):
+            audit_warnings.append(
+                f"BİLGİ (600-602 Matrah Mutabakatı - 391 ters kayıt/düzeltme kaynaklı): "
+                f"Brüt Satış ({fmt_tr(net_satis_mizan)}) ile Beyanname Matrahı "
+                f"({fmt_tr(hesaplanan_toplam_matrah)}) arasındaki {fmt_tr(abs(matrah_mizan_farki))} TL fark "
+                f"ATİK/Alış İadesi ve 391 ters kayıt/düzeltme kaynaklıdır."
+            )
         else:
+            ters_note = (
+                f" — 391 ters kayıt/düzeltme kaynaklı kısmi etki: {fmt_tr(ters_matrah_toplam)} TL"
+                if ters_matrah_toplam > Decimal("0.00")
+                else " — ATİK satışı veya 600 dışı hesapları kontrol edin"
+            )
             audit_warnings.append(
                 f"Brüt Satış Mutabakat Farkı: Mizan (600-602: {fmt_tr(net_satis_mizan)}) != "
                 f"Beyanname Matrah Toplamı ({fmt_tr(hesaplanan_toplam_matrah)}) "
-                f"(Fark: {fmt_tr(matrah_mizan_farki)} TL — ATİK satışı veya 600 dışı hesapları kontrol edin)"
+                f"(Fark: {fmt_tr(matrah_mizan_farki)} TL{ters_note})"
             )
 
     diger_500 = _compute_500_groups(ledger, all_391_leaves)
@@ -385,7 +461,34 @@ def _compute_kdv1_output(
 
     xml_giden_kdv = sum((i.kdv_total_try - i.withholding_amount_try for i in giden_normal), Decimal("0.00"))
     net_391_fark = (toplam_391_mizan - xml_giden_kdv - z_raporu_391_kdv).quantize(Decimal("0.01"))
-    if abs(net_391_fark) > Decimal("1.00"):
+    if ters_391_borc > Decimal("0.00"):
+        detay_391 = ", ".join(f"{r.code}: {fmt_tr(r.borc)} TL" for r in ters_391_rows)
+        audit_warnings.append(
+            f"BİLGİ (391 Ters Kayıt/Düzeltme): Bu ay 391 hesaplarında toplam {fmt_tr(ters_391_borc)} TL "
+            f"ters kayıt/düzeltme (borç) mevcut ({detay_391})."
+        )
+        net_391_fark_ters = (toplam_391_mizan - (xml_giden_kdv + z_raporu_391_kdv - ters_391_borc)).quantize(
+            Decimal("0.01")
+        )
+        if abs(net_391_fark_ters) <= Decimal("1.00"):
+            audit_warnings.append(
+                f"BİLGİ (391 Tam Mutabakat - Ters Kayıt Dahil): Giden XML ({fmt_tr(xml_giden_kdv)}) + "
+                f"Z Raporu/Fiş ({fmt_tr(z_raporu_391_kdv)}) - 391 Ters Kayıt/Düzeltme ({fmt_tr(ters_391_borc)}) "
+                f"= Mizan 391 ({fmt_tr(toplam_391_mizan)}) [Net Fark: {fmt_tr(net_391_fark_ters)} TL]"
+            )
+        elif abs(net_391_fark) <= Decimal("1.00"):
+            audit_warnings.append(
+                f"BİLGİ (391 Tam Mutabakat): Giden XML ({fmt_tr(xml_giden_kdv)}) + ÖKC Z Raporu/Kantar "
+                f"({fmt_tr(z_raporu_391_kdv)}) = Mizan 391 ({fmt_tr(toplam_391_mizan)}) "
+                f"[Net Fark: {fmt_tr(net_391_fark)} TL]"
+            )
+        else:
+            audit_warnings.append(
+                f"391 XML Mutabakat Farkı: Giden XML ({fmt_tr(xml_giden_kdv)}) + Z Raporu/Fiş "
+                f"({fmt_tr(z_raporu_391_kdv)}) - 391 Ters Kayıt/Düzeltme ({fmt_tr(ters_391_borc)}) "
+                f"!= Mizan 391 ({fmt_tr(toplam_391_mizan)}) | Net Fark: {fmt_tr(net_391_fark_ters)}"
+            )
+    elif abs(net_391_fark) > Decimal("1.00"):
         audit_warnings.append(
             f"391 XML Mutabakat Farkı: Giden XML ({fmt_tr(xml_giden_kdv)}) + Z Raporu/Fiş "
             f"({fmt_tr(z_raporu_391_kdv)}) != Mizan 391 ({fmt_tr(toplam_391_mizan)}) | Net Fark: {fmt_tr(net_391_fark)}"
@@ -694,7 +797,9 @@ def _build_luca_tahakkuk_fis(
     fis: list[tuple[str, str, str, str, str, str, Decimal, Decimal]] = []
 
     for r in all_391_leaves:
-        _append_fis_signed(fis, meta, r.code, r.name, f"{donem} KDV Tahakkuku", r.alacak, positive_is_borc=True)
+        _append_fis_signed(
+            fis, meta, r.code, r.name, f"{donem} KDV Tahakkuku", r.alacak - r.borc, positive_is_borc=True
+        )
 
     target_190_code = mizan_190_leaves[0].code if mizan_190_leaves else "190.01.0001"
     target_190_name = mizan_190_leaves[0].name if mizan_190_leaves else "Devreden KDV"

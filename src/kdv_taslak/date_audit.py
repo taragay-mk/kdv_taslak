@@ -177,36 +177,61 @@ def build_date_audit_rows(
     return rows
 
 
+def _fmt_terminal_dt(val: str) -> str:
+    if len(val) >= 16 and val[10] == " ":
+        return val[:16]
+    return val
+
+
+def _fmt_terminal_note(note: str) -> str:
+    if note == NOTE_GIDEN_LATE:
+        return ">7 Gün"
+    if note == NOTE_GELEN_LATE:
+        return ">7 Gün (Satıcı)"
+    return note
+
+
 def _print_single_direction_table(
     console: Console,
     rows: list[DateAuditRow],
     yon_label: str,
     tz_label: str,
 ) -> None:
+    tz_suffix = f" [{tz_label}]" if tz_label == "UTC" else ""
     if yon_label == "Giden":
         tbl = Table(
-            title=f"ALARM (VUK m. 231/5): 7 Günü Aşan GİDEN Faturalar ({len(rows)} Adet) [{tz_label}]",
-            border_style="red",
-            header_style="bold white on red",
+            title=f"VUK m. 231/5 — 7 Gün Süre Kontrolü (Giden: {len(rows)} Adet){tz_suffix}",
+            border_style="yellow",
+            header_style="bold yellow",
+            padding=(0, 1),
         )
-        style = "bold red"
+        accent_style = "yellow"
     else:
         tbl = Table(
-            title=f"BİLGİ / UYARI (VUK m. 231/5): 7 Günü Aşan GELEN Faturalar ({len(rows)} Adet) [{tz_label}]",
-            border_style="yellow",
-            header_style="bold black on yellow",
+            title=f"VUK m. 231/5 — 7 Gün Süre Kontrolü (Gelen: {len(rows)} Adet){tz_suffix}",
+            border_style="dim cyan",
+            header_style="cyan",
+            padding=(0, 1),
         )
-        style = "bold yellow"
+        accent_style = "dim cyan"
 
-    tbl.add_column("Yön", style=style)
-    tbl.add_column("Fatura No", style=style)
-    tbl.add_column("Fatura Üzeri Tarih", justify="center", style=style)
-    tbl.add_column("Fiilen Kesildiği Tarih", justify="center", style=style)
-    tbl.add_column("Fark (Gün)", justify="right", style=style)
-    tbl.add_column("Durum / Risk Notu", style=style)
+    tbl.add_column("Yön", style="dim")
+    tbl.add_column("Fatura No")
+    tbl.add_column("Fatura Üzeri Tarih", justify="center", style="dim")
+    tbl.add_column("Fiilen Kesildiği Tarih", justify="center", style="dim")
+    tbl.add_column("Fark (Gün)", justify="right", style=accent_style)
+    tbl.add_column("Durum / Risk Notu", style=accent_style)
 
     for r in rows:
-        tbl.add_row(r.yon, r.fatura_no, r.fatura_tarih, r.fiili_tarih, str(r.fark_gun), r.durum_notu)
+        tbl.add_row(
+            r.yon,
+            r.fatura_no,
+            _fmt_terminal_dt(r.fatura_tarih),
+            _fmt_terminal_dt(r.fiili_tarih),
+            str(r.fark_gun),
+            _fmt_terminal_note(r.durum_notu),
+        )
+    console.print()
     console.print(tbl)
 
 

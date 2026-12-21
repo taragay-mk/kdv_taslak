@@ -199,6 +199,15 @@ def test_kdv_engine_date_audit_and_excel_sheet(tmp_path: Path) -> None:
     output = buf.getvalue()
     assert "GID2026000000001" in output
     assert "GEL2026000000002" in output
+    assert "VUK m. 231/5 — 7 Gün Süre Kontrolü (Giden: 1 Adet)" in output
+    assert "VUK m. 231/5 — 7 Gün Süre Kontrolü (Gelen: 1 Adet)" in output
+    assert "ALARM (VUK m. 231/5)" not in output
+    assert "Geç Düzenleme (>7 Gün) - İnceleme Riski" not in output
+    assert ">7 Gün" in output
+    assert "2026-10-01 10:00" in output
+    assert "2026-10-01 10:00:00" not in output
+    assert "2026-10-09 01:00" in output
+    assert "2026-10-09 01:00:00" not in output
 
     # --utc flag shifts Giden 22:00Z back to 2026-10-08 => +7 days (on time)
     data_utc = compute_declarations(
