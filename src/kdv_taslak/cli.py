@@ -17,7 +17,13 @@ from .reporters import build_excel, build_pdf
 from .sap_kdv2 import build_sap_kdv2_excel, collect_kdv2_xmls, detect_sap_fbl3n, parse_sap_fbl3n, reconcile_sap_kdv2
 
 
-def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, console: Console) -> None:
+def _run_sap_kdv2(
+    work_dir: Path,
+    sap_xlsx: Path,
+    args: argparse.Namespace,
+    console: Console,
+    luca_info: tuple[Path, str] | None = None,
+) -> None:
     sap_data = parse_sap_fbl3n(sap_xlsx, explicit_account=args.sap_hesap)
     donem = args.donem.strip() or sap_data["period"]
     xml_invoices, xml_company, xml_vkn, xml_warnings = collect_kdv2_xmls(work_dir, donem=donem)
@@ -35,7 +41,8 @@ def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, cons
         vkn=xml_vkn,
     )
 
-    slug = slugify_name(sirket)
+    slug = slugify_name(sirket, vkn=xml_vkn)
+    _finalize_luca_kdv_output(luca_info, work_dir, slug, console)
     out_xlsx = work_dir / f"{slug}_{donem}_SAP_KDV2_Taslak.xlsx"
     build_sap_kdv2_excel(res, out_xlsx)
 
@@ -62,25 +69,53 @@ def _run_sap_kdv2(work_dir: Path, sap_xlsx: Path, args: argparse.Namespace, cons
     console.print(f"[bold green]✓ Üretildi (SAP KDV-2 Modu):[/bold green] {out_xlsx.name}")
 
 
-def _run_auto_luca_muavin(work_dir: Path, ws_files, donem_override: str, console: Console) -> None:
+def _finalize_luca_kdv_output(
+    luca_info: tuple[Path, str] | None,
+    work_dir: Path,
+    slug: str,
+    console: Console,
+) -> None:
+    if luca_info is None:
+        return
+    cur_path, ym_slug = luca_info
+    target_path = work_dir / f"{slug}_KDV_Kontrol_{ym_slug}.xlsx"
+    if cur_path != target_path and cur_path.exists():
+        cur_path.replace(target_path)
+        console.print(f"[cyan]• Luca KDV Kontrol yeniden adlandırıldı:[/cyan] {target_path.name}")
+
+
+def _run_auto_luca_muavin(
+    work_dir: Path,
+    ws_files,
+    donem_override: str,
+    console: Console,
+    sirket_override: str = "",
+) -> tuple[Path, str] | None:
     from luca_muavin import analyze_kdv, parse_ledger, parse_mizan
     from luca_muavin.excel import export_kdv_workbook
 
     ledger_path = ws_files.muavin or ws_files.yevmiye
     if ledger_path is None:
-        return
+        return None
     doc = parse_ledger(ledger_path)
     mizan_doc = parse_mizan(ws_files.mizan) if ws_files.mizan else None
     month = donem_override.strip() or None
     analysis = analyze_kdv(doc, month=month, mizan=mizan_doc)
     ym_slug = analysis.selected_month.replace("-", "_")
-    out_path = work_dir / f"{work_dir.name}_KDV_Kontrol_{ym_slug}.xlsx"
+    raw_company = (
+        sirket_override.strip() or analysis.company or (mizan_doc.company if mizan_doc else "") or work_dir.name
+    )
+    slug = slugify_name(raw_company)
+    out_path = work_dir / f"{slug}_KDV_Kontrol_{ym_slug}.xlsx"
     export_kdv_workbook(analysis, out_path)
     console.print(f"[bold green]✓ Üretildi (Luca KDV Kontrol):[/bold green] {out_path.name}")
+    return out_path, ym_slug
 
 
-def _handle_auto_mode(work_dir: Path, args: argparse.Namespace, console: Console) -> bool:
-    """--auto akışını yürütür. Normal kdv-taslak akışına devam edilecekse True döner."""
+def _handle_auto_mode(
+    work_dir: Path, args: argparse.Namespace, console: Console
+) -> tuple[bool, tuple[Path, str] | None]:
+    """--auto akışını yürütür. Normal kdv-taslak akışına devam edilecekse (True, luca_info) döner."""
     from .auto_discover import discover_workspace
 
     ws_files = discover_workspace(work_dir)
@@ -91,17 +126,17 @@ def _handle_auto_mode(work_dir: Path, args: argparse.Namespace, console: Console
         f"YD={ws_files.yevmiye.name if ws_files.yevmiye else '-'} | "
         f"XML/ZIP={'VAR' if ws_files.has_xml else 'YOK'}"
     )
-    _run_auto_luca_muavin(work_dir, ws_files, args.donem, console)
+    luca_info = _run_auto_luca_muavin(work_dir, ws_files, args.donem, console, sirket_override=args.sirket)
     if not ws_files.has_xml:
         console.print("[cyan]• Klasörde .xml/.zip yok; yalnızca Luca KDV Kontrol üretildi.[/cyan]")
-        return False
+        return False, luca_info
     if not args.luca_defter.strip():
         defter = ws_files.yevmiye or ws_files.muavin
         if defter is not None:
             args.luca_defter = str(defter)
     if not args.luca_mizan.strip() and ws_files.mizan is not None:
         args.luca_mizan = str(ws_files.mizan)
-    return True
+    return True, luca_info
 
 
 def main():
@@ -143,12 +178,15 @@ def main():
     work_dir = Path(args.dir).resolve()
 
     try:
-        if args.auto and not _handle_auto_mode(work_dir, args, console):
-            return
+        luca_info: tuple[Path, str] | None = None
+        if args.auto:
+            should_continue, luca_info = _handle_auto_mode(work_dir, args, console)
+            if not should_continue:
+                return
 
         sap_xlsx = detect_sap_fbl3n(work_dir)
         if sap_xlsx is not None:
-            _run_sap_kdv2(work_dir, sap_xlsx, args, console)
+            _run_sap_kdv2(work_dir, sap_xlsx, args, console, luca_info=luca_info)
             return
 
         pdf_fname, prev_devir, pdf_vkn, pdf_title, pdf_period = parse_previous_kdv_pdf(work_dir, args.sifir_devir)
@@ -181,7 +219,8 @@ def main():
             vkn=vkn,
         )
 
-        slug = slugify_name(sirket)
+        slug = slugify_name(sirket, vkn=vkn)
+        _finalize_luca_kdv_output(luca_info, work_dir, slug, console)
         if args.luca_defter.strip():
             from .luca_reconcile import reconcile_with_luca
 

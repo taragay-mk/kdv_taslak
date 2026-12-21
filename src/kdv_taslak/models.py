@@ -78,11 +78,15 @@ def fmt_tr(val: Decimal) -> str:
     return f"{sign}{whole_fmt},{frac}"
 
 
-def slugify_name(name: str) -> str:
+def slugify_name(name: str, vkn: str = "", max_len: int = 10) -> str:
     tr_map = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
-    s = name.translate(tr_map)
+    s = (name or "").translate(tr_map)
     s = re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
-    return s[:45] if s else "SIRKET"
+    base = s[:max_len].strip("_") if s else "SIRKET"
+    vkn_digits = re.sub(r"\D+", "", vkn or "")
+    if vkn_digits:
+        return f"{base}_{vkn_digits[-4:]}"
+    return base
 
 
 def format_company_with_vkn(sirket: str, vkn: str = "") -> str:
