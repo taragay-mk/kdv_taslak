@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aylık KDV Kontrol ve Mutabakat SOP (kdv-paket)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1e3a8a;
+      --accent: #0f766e;
+      --warn-bg: #fefce8;
+      --warn-border: #facc15;
+      --info-bg: #eff6ff;
+      --info-border: #3b82f6;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.5rem;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    header {
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      margin: 0 0 0.4rem 0;
+      font-size: 1.75rem;
+      color: var(--primary);
+    }
+
+    .meta {
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+    }
+
+    h2 {
+      margin-top: 2.2rem;
+      margin-bottom: 0.8rem;
+      font-size: 1.25rem;
+      color: var(--primary);
+      border-left: 4px solid var(--accent);
+      padding-left: 0.7rem;
+    }
+
+    h3 {
+      margin-top: 1.4rem;
+      margin-bottom: 0.5rem;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    p { margin: 0.5rem 0 0.9rem; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.4rem;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) td { background: #fcfdff; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: #f1f5f9;
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 1rem 1.15rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      margin: 0.75rem 0 1.2rem;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+
+    ul, ol {
+      margin: 0.4rem 0 1rem;
+      padding-left: 1.4rem;
+    }
+
+    li { margin-bottom: 0.45rem; }
+
+    .callout {
+      padding: 0.9rem 1.1rem;
+      border-radius: 8px;
+      margin: 1rem 0 1.4rem;
+      font-size: 0.93rem;
+    }
+
+    .callout-info {
+      background: var(--info-bg);
+      border-left: 4px solid var(--info-border);
+    }
+
+    .callout-warn {
+      background: var(--warn-bg);
+      border-left: 4px solid var(--warn-border);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .b-ok { background: #dcfce7; color: #166534; }
+    .b-warn { background: #fef9c3; color: #854d0e; }
+    .b-info { background: #dbeafe; color: #1e40af; }
+
+    .swatch {
+      display: inline-block;
+      width: 0.95rem;
+      height: 0.95rem;
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      vertical-align: -0.15rem;
+      margin-right: 0.35rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 720px) {
+      .container { padding: 1.4rem; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+      pre { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; }
+      h2 { page-break-after: avoid; }
+      table, pre, .callout { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Aylık KDV Kontrol ve Mutabakat SOP (<code>kdv-paket</code>)</h1>
+      <div class="meta">
+        <span><strong>Araç Zinciri:</strong> <code>luca-muavin</code> (0.2.0 / <code>0e2d1aa</code>) + <code>kdv-taslak --auto</code></span>
+        <span><strong>Kapsam:</strong> KDV-1, KDV-2, Luca Defter &amp; GİB XML Mutabakatı</span>
+        <span><strong>Sürüm:</strong> 1.2</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>1. Amaç ve Kapsam</h2>
+      <p>
+        Bu prosedür, her ay sonunda Luca Muhasebe dışa aktarımları (Yevmiye Defteri, Kümülatif Mizan ve opsiyonel Full Muavin) ile
+        GİB e-Fatura / e-Arşiv XML kayıtlarının tek bir komutla (<code>kdv-paket</code>) otomatik olarak işlenmesi,
+        çapraz doğrulanması ve beyanname öncesi denetim çalışma kağıtlarının üretilmesi için standart adımları tanımlar.
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Kaynak Dosyalar (Tek Klasörde)</h2>
+      <p>
+        İlgili şirket ve dönem için açılan çalışma klasörüne (ör. <code>sirket_2026_11/</code>) aşağıdaki dosyalar yerleştirilir.
+        Dosya adlarının özel bir kalıpta olması gerekmez; araç <code>.xlsx</code> dosyalarını sekme ve başlık satırından otomatik sınıflandırır.
+      </p>
+
+      <div class="callout callout-info">
+        <strong>Önerilen Minimum Set (En Temiz ve En Derin):</strong>
+        <code>Yevmiye Defteri (MTD)</code> + <code>Kümülatif Mizan (YTD)</code> + <code>e-Fatura/e-Arşiv (.xml/.zip)</code> + <code>Önceki Ay KDV-1 (.pdf)</code>.<br />
+        Yevmiye Defteri (MTD) varken <strong>Full Muavin'e teknik olarak gerek yoktur</strong>; Muavin yalnızca <code>K6</code> kümülatif sağlaması istenen veya YD alınamayan durumlar için opsiyoneldir.
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Dosya</th>
+            <th>Kapsam / Luca Parametresi</th>
+            <th>Kullanım Amacı</th>
+            <th>Zorunluluk</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Yevmiye Defteri (<code>.xlsx</code>)</strong></td>
+            <td>Sadece ilgili ay (MTD)</td>
+            <td><code>EF / EA / PS / MF / ÜB</code> belge türü, evrak no, fiş bazlı KKEG (<code>770/689/950</code>), <code>KDV_Kontrol</code>, <code>6xx_Gelir_Gider</code> ve KDV-2 analizi için birincil kaynak.</td>
+            <td><strong>Önerilen (Birincil)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Kümülatif Mizan (<code>.xlsx</code>)</strong></td>
+            <td>Yılbaşından ay sonuna (YTD), <em>bakiyesiz hesapları gösterme</em></td>
+            <td>Ay içi hareketsiz <code>190</code> Devreden KDV bakiyesini çeker; Muavin de varsa <code>K6</code> Mizan ↔ Muavin kümülatif mutabakatını yapar.</td>
+            <td><strong>Önerilen</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Full Muavin (<code>.xlsx</code>)</strong></td>
+            <td>Sadece ilgili ay (MTD), nakli yekünlü, <em>bakiyesizleri gösterme</em></td>
+            <td><code>K6</code> Mizan ↔ Muavin kümülatif sağlaması veya YD alınamayan durumlar için yedek kaynak. <em>(YD olmadan yalnızca Muavin verilirse belge türüne ulaşılamadığından <code>Luca_Mutabakat</code> detay derinliği azalır.)</em></td>
+            <td>Opsiyonel (YD yoksa zorunlu)</td>
+          </tr>
+          <tr>
+            <td><strong>e-Fatura / e-Arşiv (<code>.xml</code> / <code>.zip</code>)</strong></td>
+            <td>İlgili ay gelen ve giden faturalar</td>
+            <td><code>kdv-taslak</code> KDV-1 / KDV-2 beyanname taslağı ve XML ↔ Luca belge eşleştirmesi.</td>
+            <td><code>kdv-taslak</code> için</td>
+          </tr>
+          <tr>
+            <td><strong>Önceki Ay KDV-1 Beyannamesi (<code>.pdf</code>)</strong></td>
+            <td>Bir önceki dönemin onaylı KDV-1 beyannamesi</td>
+            <td>Önceki dönemden devreden KDV (<code>190</code>) tutarının resmi beyanname ile çapraz doğrulanması.</td>
+            <td><code>kdv-taslak</code> için (yoksa <code>--sifir-devir</code>)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Kurulum ve Çalıştırma</h2>
+
+      <h3>3.1 Tek Seferlik Global Kurulum</h3>
+      <pre><code>uv tool install --force -e ~/projeler/luca-muavin
+uv tool install --force -e ~/projeler/kdv-taslak
+
+cat &lt;&lt;'EOF' &gt; ~/.local/bin/kdv-paket
+#!/usr/bin/env bash
+exec kdv-taslak --auto "$@"
+EOF
+chmod +x ~/.local/bin/kdv-paket</code></pre>
+
+      <div class="callout callout-info">
+        <strong>Geliştirme &amp; CI Notu:</strong> Her iki repo <code>~/projeler</code> altında tutulur ve <code>.git/hooks/pre-push</code>
+        ile <code>.github/workflows/ci.yml</code> adımları birebir hizalıdır (<code>uv run ruff check src tests</code>,
+        <code>uv run ruff format --check src tests</code>, <code>uv run pytest -v</code>).
+        <code>luca-muavin</code> geliştirme araçları <code>uv sync --all-extras</code> ile kurulur; <code>kdv-taslak/uv.lock</code>
+        içindeki <code>luca-muavin</code> commit'i <code>0e2d1aa</code> ile sabitlidir.
+      </div>
+
+      <h3>3.2 Terminalden Çalıştırma (Bash &amp; Fish Ortak)</h3>
+      <pre><code>cd /yol/sirket_2026_11
+kdv-paket</code></pre>
+
+      <ul>
+        <li><code>--donem 2026-11</code>: Otomatik dönem algılaması yerine dönemi manuel zorlar.</li>
+        <li><code>--sifir-devir</code>: Önceki dönem devreden KDV sıfırsa önceki ay PDF'i olmadan devam eder.</li>
+        <li><code>--kdv2-odenmedi</code>: 7491 SK gereği ödenmeyen KDV-2 tutarını 109 indiriminden düşer (tahakkuk fişinde <code>191.109</code> açık bırakılır).</li>
+        <li><strong>Tekrar Çalıştırma (İdempotency):</strong> Araç kendi ürettiği <code>KDV_Kontrol</code> ve <code>Taslak</code> dosyalarını otomatik atlar; aynı klasörde güvenle tekrar çalıştırılabilir.</li>
+      </ul>
+
+      <h3>3.3 Çift Tık Çalıştırma Betikleri</h3>
+      <div class="grid-2">
+        <div>
+          <strong>Linux / CachyOS (<code>kdv-paket.sh</code>)</strong>
+          <pre><code>#!/usr/bin/env bash
+cd "$(dirname "$0")" || exit 1
+kdv-paket
+echo ""
+read -rp "Bitti. Kapatmak icin Enter..."</code></pre>
+        </div>
+        <div>
+          <strong>Windows 11 (<code>kdv-paket.bat</code>)</strong>
+          <pre><code>@echo off
+cd /d "%~dp0"
+kdv-taslak --auto
+echo.
+pause</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Beklenen Çıktılar</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Çıktı Dosyası</th>
+            <th>Üretilme Koşulu</th>
+            <th>İçerik</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>{klasor}_KDV_Kontrol_{YYYY_MM}.xlsx</code></td>
+            <td>Klasörde YD veya Muavin varsa her zaman</td>
+            <td>
+              <strong>1. <code>KDV_Kontrol</code>:</strong> Tahakkuk hariç canlı <code>SUMIFS</code> KDV ön hesabı, <code>K1–K6</code> kontrol matrisi, alt hesap özeti ve <code>190 → 191 → 391</code> birleşik hareket tablosu (<code>SUBTOTAL</code> + <code>AutoFilter</code> + <code>Belge Türü</code> + <code>Bayrak</code>).<br />
+              <strong>2. <code>6xx_Gelir_Gider</code>:</strong> İki blok — Üst Blok (KDV İlgili <code>600–612</code> + KDV'li <code>646/656/649/679</code>) ve Alt Blok (KDV İlgisiz yansıtma / değerleme).
+            </td>
+          </tr>
+          <tr>
+            <td><code>{sirket}_{YYYY-AA}_KDV1_KDV2_Taslak.xlsx</code></td>
+            <td>Klasörde <code>.xml</code> veya <code>.zip</code> varsa</td>
+            <td>
+              KDV-1 / KDV-2 beyanname taslağı, fatura tarih denetimi, binek KKEG sekmeleri,
+              <strong><code>5_Luca_KDV_Tahakkuk_Fisi</code></strong> (<code>191</code> ve <code>391</code> alt hesaplarını sıfırlayan denk tahakkuk fişi),
+              <strong><code>6_Mutabakat_ve_Denetim</code></strong> sekmesi (dinamik <code>SUMIF</code>/<code>COUNTIF</code> kategori alt toplamları ve <code>SUM</code> tabanlı <code>GENEL TOPLAM</code> satırı)
+              ve <strong><code>Luca_Mutabakat</code></strong> sekmesi (XML ↔ Luca <code>EF/EA</code> eşleştirmesi, renk kodlu <code>PS/UTTS</code> ve <code>MF/ÖKC</code> kovaları, özet fark tablosu).
+            </td>
+          </tr>
+          <tr>
+            <td><code>{sirket}_{YYYY-AA}_KDV1_KDV2_Taslak.pdf</code></td>
+            <td>Klasörde <code>.xml</code> veya <code>.zip</code> varsa</td>
+            <td>Nihai denetim hükmü ve KDV-1 / KDV-2 yönetici özet raporu.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-info">
+        <strong>XML / ZIP Olmayan Klasörler:</strong> Klasörde <code>.xml</code> veya <code>.zip</code> dosyası yoksa araç hata vermez;
+        yalnızca <code>{klasor}_KDV_Kontrol_{YYYY_MM}.xlsx</code> çalışma kağıdını üretip temiz şekilde sonlanır.
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Çıktıların Yorumlanması ve Kontrol Adımları</h2>
+
+      <h3>5.1 Kontrol Matrisi (<code>KDV_Kontrol</code> → <code>K1–K6</code>)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Kod</th>
+            <th>Kontrol</th>
+            <th>Beklenen Durum ve Yorum</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>K1</strong></td>
+            <td>Tahakkuk / Mahsup Kayıtları</td>
+            <td><span class="badge b-warn">UYARI</span> Ay sonu KDV tahakkuku kesilmişse bu fişleri tespit edip ön hesaptan otomatik düşer; beklenen bir durumdur.</td>
+          </tr>
+          <tr>
+            <td><strong>K2</strong></td>
+            <td>Ters Bakiye / Ters Kayıt</td>
+            <td>Tahakkuk dışı <code>191</code> Alacak veya <code>391</code> Borç satırları iade faturası veya hatalı yevmiye açısından incelenir.</td>
+          </tr>
+          <tr>
+            <td><strong>K3</strong></td>
+            <td>KDV-2 Mutabakatı</td>
+            <td><span class="badge b-ok">OK</span> <code>191.109 ↔ 360.02</code> farkı <strong>0,00 TL</strong> olmalıdır.</td>
+          </tr>
+          <tr>
+            <td><strong>K4</strong></td>
+            <td>Etkin KDV Oranı</td>
+            <td><span class="badge b-ok">OK</span> <code>391 / KDV İlgili 6xx</code> oranı <code>%0 – %20,5</code> bandında olmalıdır. Üstündeyse kayıtsız matrah veya demirbaş satışı (<code>254/255</code>) kontrol edilir.</td>
+          </tr>
+          <tr>
+            <td><strong>K5</strong></td>
+            <td><code>190</code> Devreden KDV</td>
+            <td>Mizandan gelen <code>190</code> devrinin önceki ay KDV-1 PDF'indeki devirle birebir eşleştiği doğrulanır. Mizan yoksa uyarı verir.</td>
+          </tr>
+          <tr>
+            <td><strong>K6</strong></td>
+            <td>Mizan ↔ Muavin Mutabakatı</td>
+            <td><span class="badge b-ok">OK</span> Muavin + Mizan birlikte verildiğinde fark <strong>0,00 TL</strong> olmalıdır. Yalnızca YD + Mizan verildiyse <span class="badge b-info">BİLGİ</span> notuyla atlanır (normaldir).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>5.2 <code>6xx_Gelir_Gider</code> Kontrolü</h3>
+      <ul>
+        <li><strong>Üst Blok (KDV İlgili):</strong> Sarı vurgulu <code>KONTROL: KDV'li Hesap Ama 391/191 Yok</code> satırı varsa eksik KDV kaydı veya istisna kodu (ör. hurda satışı) teyit edilir.</li>
+        <li><strong>Alt Blok (KDV İlgisiz):</strong> Maliyet yansıtmaları (<code>622/632</code>), banka faiz/kur değerlemeleri ve yuvarlama hesapları KDV dışı olarak ayrılır.</li>
+      </ul>
+
+      <h3>5.3 <code>Luca_Mutabakat</code> Kontrolü (<code>kdv-taslak</code>)</h3>
+      <ul>
+        <li><strong><code>EF</code> / <code>EA</code> (e-Fatura &amp; e-Arşiv):</strong> Çok oranlı faturalar <code>(grup, evrak_no)</code> toplamında eşleştirilir. Yalnızca <code>TUTAR_FARKI</code>, <code>XMLDE_VAR_LUCADA_YOK</code> (işlenmemiş / dönem kaymış fatura) ve <code>LUCADA_VAR_XMLDE_YOK</code> (eksik XML / hatalı evrak no) satırlarına odaklanılır.</li>
+        <li><strong><code>PS</code> (UTTS / Perakende Yakıt):</strong> XML'de aranmaz, ayrı kovada toplanır; fiş bazında binek <code>%30</code> KKEG (<code>has_kkeg</code>) bayrağı kontrol edilir.</li>
+        <li><strong><code>MF</code> (ÖKC / Manuel / Banka):</strong> XML'de aranmaz, ayrı kovada listelenir; tahakkuk fişleri otomatik dışlanır.</li>
+      </ul>
+
+      <table>
+        <thead>
+          <tr>
+            <th><code>Durum / Kova</code> (A Sütunu)</th>
+            <th>Renk Kodu</th>
+            <th>Öncelik / Anlam</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>TUTAR_FARKI</code> / <code>XMLDE_VAR</code></td>
+            <td><span class="swatch" style="background:#FFC7CE;"></span><code>#FFC7CE</code> (Kırmızı)</td>
+            <td>Kritik fark veya Luca'da eksik kayıt; öncelikli incelenir.</td>
+          </tr>
+          <tr>
+            <td><code>LUCADA_VAR</code> / <code>KKEG</code></td>
+            <td><span class="swatch" style="background:#FFEB9C;"></span><code>#FFEB9C</code> (Uyarı Sarısı)</td>
+            <td>Eksik XML / hatalı evrak no veya KKEG bayrağı (<code>PS/UTTS</code> ve <code>MF/ÖKC</code> renklerinden önce önceliklidir).</td>
+          </tr>
+          <tr>
+            <td><code>PS/UTTS</code></td>
+            <td><span class="swatch" style="background:#BDD7EE;"></span><code>#BDD7EE</code> (Mavi)</td>
+            <td>Perakende yakıt / UTTS kovası (XML dışı).</td>
+          </tr>
+          <tr>
+            <td><code>MF/ÖKC</code> / <code>MF/OKC</code></td>
+            <td><span class="swatch" style="background:#F8CBAD;"></span><code>#F8CBAD</code> (Şeftali / Turuncu)</td>
+            <td>ÖKC / manuel fiş / banka kovası (XML dışı).</td>
+          </tr>
+          <tr>
+            <td>Diğer yeni etiketler</td>
+            <td>
+              <span class="swatch" style="background:#C6E0B4;"></span>
+              <span class="swatch" style="background:#D9C2E9;"></span>
+              <span class="swatch" style="background:#B7E1CD;"></span>
+              <span class="swatch" style="background:#F4CCCC;"></span>
+              <span class="swatch" style="background:#D9D9D9;"></span>
+              Deterministik palet
+            </td>
+            <td>Etiket adına göre <code>crc32</code> ile otomatik ve sabit ayrı renk atanır.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>5.4 <code>5_Luca_KDV_Tahakkuk_Fisi</code> Kapanış Kontrolü</h3>
+      <ul>
+        <li><strong>Fiş Denkliği:</strong> Toplam Borç = Toplam Alacak (kuruş farkı varsa <code>679</code>/<code>689</code> satırı ile otomatik dengelenir).</li>
+        <li><strong>Alt Hesap Sıfırlanması:</strong> Fiş deftere işlendiğinde tüm <code>191</code> ve <code>391</code> alt hesapları (ay içi ters kayıt / düzeltme hareketleri dahil net bakiye üzerinden) <strong>0,00 TL</strong> olarak kapanır.</li>
+        <li><strong>7491 SK İstisnası (<code>--kdv2-odenmedi</code>):</strong> Ödenmeyen KDV-2 durumunda yalnızca <code>191.109</code> açık bırakılır; diğer tüm <code>191</code> ve <code>391</code> alt hesapları sıfırlanır.</li>
+        <li><strong>Tek Yönlü Sonuç:</strong> Devreden KDV çıkıyorsa yalnızca <code>190</code> (Sonraki Döneme Devreden KDV) bakiye verir; ödenecek KDV çıkıyorsa <code>190</code> sıfırlanır ve yalnızca <code>360.01</code> (Ödenecek KDV) bakiye verir.</li>
+      </ul>
+
+      <div class="callout callout-warn">
+        <strong>Nihai Onay Kriteri:</strong> <code>KDV_Kontrol</code> ön hesabındaki <strong>Ödenecek / Sonraki Döneme Devreden KDV</strong> tutarı ile
+        <code>kdv-taslak</code> özet tablosu, <code>5_Luca_KDV_Tahakkuk_Fisi</code> kapanış bakiyesi ve <code>Luca_Mutabakat</code> net farkları sıfırlandığında KDV-1 ve KDV-2 beyanname taslağı onaya hazırdır.
+      </div>
+    </section>
+  </main>
+</body>
+</html>

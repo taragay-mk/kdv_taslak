@@ -80,6 +80,8 @@ kdv-taslak --help
    - `{FIRMA}_{DONEM}_KDV1_KDV2_Taslak.xlsx`
    - `{FIRMA}_{DONEM}_KDV1_KDV2_Taslak.pdf`
 
+Aylık uygulama adımları, önerilen kaynak dosya seti ve kontrol matrisi (K1–K6) için: [Aylık KDV Kontrol ve Mutabakat SOP](docs/sop.html)
+
 ---
 
 ## Firma Profili (`kdv_profil.toml`)
