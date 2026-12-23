@@ -925,8 +925,12 @@ def _append_pdf_istisna(story: list, data: dict, sec_style: ParagraphStyle, font
 
 def build_pdf(data: dict, out_path: Path) -> None:
     font_name, bold_name = register_tr_font()
-    safe_sirket = xml_escape(data.get("sirket_unvan_vkn") or data["sirket"])
-    safe_donem = xml_escape(data["donem"])
+    raw_sirket = (data.get("sirket_unvan_vkn") or data["sirket"] or "").strip()
+    raw_donem = (data["donem"] or "").strip()
+    safe_sirket = xml_escape(raw_sirket)
+    safe_donem = xml_escape(raw_donem)
+    title_prefix = " - ".join(p for p in (raw_sirket, raw_donem) if p)
+    pdf_title = f"{title_prefix} KDV-1 & KDV-2 Taslağı" if title_prefix else out_path.stem
 
     doc = SimpleDocTemplate(
         str(out_path),
@@ -935,6 +939,10 @@ def build_pdf(data: dict, out_path: Path) -> None:
         rightMargin=12 * mm,
         topMargin=12 * mm,
         bottomMargin=12 * mm,
+        title=pdf_title,
+        author="kdv-taslak",
+        creator="kdv-taslak",
+        subject=f"{raw_donem} KDV-1 ve KDV-2 Beyanname Taslağı" if raw_donem else "KDV-1 ve KDV-2 Beyanname Taslağı",
     )
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle("TRTitle", parent=styles["Heading1"], fontName=bold_name, fontSize=12, spaceAfter=4)

@@ -112,6 +112,15 @@ def test_build_pdf_includes_audit_summary_page(tmp_path: Path, monkeypatch) -> N
     pdf_path = tmp_path / "audit_summary.pdf"
     reporters.build_pdf(data, pdf_path)
 
+    from pypdf import PdfReader
+
+    meta = PdfReader(str(pdf_path)).metadata
+    assert meta is not None
+    assert meta.title == "TEST A.Ş. (1234567890) - 2026-11 KDV-1 & KDV-2 Taslağı"
+    assert meta.author == "kdv-taslak"
+    assert "anonymous" not in (meta.title or "").lower()
+    assert "anonymous" not in (meta.author or "").lower()
+
     text = _extract_pdf_text(pdf_path)
     assert "NİHAİ DENETİM KARARI" in text
     assert "293.253,92" in text
