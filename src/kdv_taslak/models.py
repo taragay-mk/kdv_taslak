@@ -11,6 +11,35 @@ def tr_lower(text: str) -> str:
     return text.replace("İ", "i").replace("I", "ı").lower()
 
 
+_TR_ALPHABET = "abcçdefgğhıijklmnoöpqrsştuüvwxyz"
+_TR_RANK = {ch: idx for idx, ch in enumerate(_TR_ALPHABET)}
+
+
+def tr_sort_key(text: str) -> tuple[tuple[int, int], ...]:
+    s = tr_lower(text or "").strip()
+    out: list[tuple[int, int]] = []
+    for ch in s:
+        if ch in _TR_RANK:
+            out.append((1, _TR_RANK[ch]))
+        elif ch.isdigit() or ch.isspace():
+            out.append((0, ord(ch)))
+        else:
+            out.append((2, ord(ch)))
+    return tuple(out)
+
+
+def kdv2_satici_sort_key(inv: InvoiceItem) -> tuple:
+    code = (inv.withholding_code or "").strip()
+    return (
+        not code,
+        code,
+        -inv.tax_exclusive_try,
+        tr_sort_key(inv.supplier_name),
+        inv.issue_date,
+        inv.invoice_id,
+    )
+
+
 def parse_xml_decimal(raw: str | None, context: str = "") -> Decimal:
     if raw is None or not str(raw).strip():
         return Decimal("0.00")
