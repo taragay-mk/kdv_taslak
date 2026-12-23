@@ -1,9 +1,11 @@
 from decimal import Decimal
 from pathlib import Path
 
+import openpyxl
+
 from kdv_taslak import reporters
-from kdv_taslak.engine import _reconcile_191_side, _reconcile_391_side
-from kdv_taslak.models import MuavinRow
+from kdv_taslak.engine import _compute_kdv2, _reconcile_191_side, _reconcile_391_side
+from kdv_taslak.models import InvoiceItem, MuavinRow
 
 
 def _extract_pdf_text(pdf_path: Path) -> str:
@@ -117,3 +119,138 @@ def test_build_pdf_includes_audit_summary_page(tmp_path: Path, monkeypatch) -> N
     assert "12.196,26 TL" in text
     assert "-102.030,21 TL" in text
     assert "BİLGİ (391 Tam Mutabakat)" in text
+
+
+def _make_kdv2_invoice(
+    invoice_id: str,
+    issue_date: str,
+    code: str,
+    supplier_vkn: str,
+    supplier_name: str,
+    matrah: str,
+    kdv: str,
+    tevk: str,
+) -> InvoiceItem:
+    return InvoiceItem(
+        direction="GELEN",
+        root_tag="Invoice",
+        invoice_id=invoice_id,
+        uuid=f"uuid-{invoice_id}",
+        issue_date=issue_date,
+        invoice_type="TEVKIFAT",
+        currency="TRY",
+        exchange_rate=Decimal("1.00"),
+        supplier_vkn=supplier_vkn,
+        supplier_name=supplier_name,
+        customer_vkn="1234567890",
+        customer_name="ALICI A.Ş.",
+        tax_exclusive_try=Decimal(matrah),
+        kdv_total_try=Decimal(kdv),
+        withholding_code=code,
+        withholding_rate=Decimal("50.00"),
+        withholding_amount_try=Decimal(tevk),
+    )
+
+
+def test_kdv2_sorted_by_withholding_code_and_pdf_has_all_columns(tmp_path: Path, monkeypatch) -> None:
+    inv_624 = _make_kdv2_invoice(
+        "FAT2026000000001", "2026-11-05", "624", "1111111111", "ZETA LOJİSTİK LTD. ŞTİ.", "1000.00", "200.00", "40.00"
+    )
+    inv_601_big = _make_kdv2_invoice(
+        "FAT2026000000002", "2026-11-10", "601", "3333333333", "BETA MÜHENDİSLİK A.Ş.", "3000.00", "600.00", "240.00"
+    )
+    inv_601_tie_c = _make_kdv2_invoice(
+        "FAT2026000000005", "2026-11-12", "601", "5555555555", "CEM İNŞAAT A.Ş.", "2000.00", "400.00", "160.00"
+    )
+    inv_601_tie_ch = _make_kdv2_invoice(
+        "FAT2026000000006", "2026-11-11", "601", "6666666666", "ÇELİK YAPI A.Ş.", "2000.00", "400.00", "160.00"
+    )
+    inv_601_tie_a = _make_kdv2_invoice(
+        "FAT2026000000003", "2026-11-20", "601", "2222222222", "ALFA YAPI A.Ş.", "2000.00", "400.00", "160.00"
+    )
+    inv_601_tie_dotless_i = _make_kdv2_invoice(
+        "FAT2026000000007", "2026-11-14", "601", "7777777777", "IŞIK TEKNİK A.Ş.", "2000.00", "400.00", "160.00"
+    )
+    inv_601_tie_dotted_i = _make_kdv2_invoice(
+        "FAT2026000000008", "2026-11-13", "601", "8888888888", "İLKER MÜHENDİSLİK A.Ş.", "2000.00", "400.00", "160.00"
+    )
+    inv_nocode = _make_kdv2_invoice(
+        "FAT2026000000004", "2026-11-01", "", "4444444444", "KODSUZ HİZMET & DANIŞMANLIK", "500.00", "100.00", "50.00"
+    )
+
+    unsorted_invs = [
+        inv_nocode,
+        inv_624,
+        inv_601_tie_dotted_i,
+        inv_601_tie_ch,
+        inv_601_tie_c,
+        inv_601_tie_a,
+        inv_601_tie_dotless_i,
+        inv_601_big,
+    ]
+    expected_ids = [
+        "FAT2026000000002",  # 601, 3000.00
+        "FAT2026000000003",  # 601, 2000.00, ALFA
+        "FAT2026000000005",  # 601, 2000.00, CEM
+        "FAT2026000000006",  # 601, 2000.00, ÇELİK
+        "FAT2026000000007",  # 601, 2000.00, IŞIK
+        "FAT2026000000008",  # 601, 2000.00, İLKER
+        "FAT2026000000001",  # 624, 1000.00
+        "FAT2026000000004",  # "",  500.00
+    ]
+
+    class _DummyLedger:
+        def sum_prefix(self, _prefix: str, _side: str) -> Decimal:
+            return Decimal("0.00")
+
+    saticilar, matrah, odenecek = _compute_kdv2(
+        _DummyLedger(),
+        unsorted_invs,
+        "2026-11",
+        {"odenecek_kdv2": "360.02"},
+        [],
+    )
+    assert [i.invoice_id for i in saticilar] == expected_ids
+    assert matrah == Decimal("14500.00")
+    assert odenecek == Decimal("1130.00")
+
+    # Pass intentionally unsorted data into reporters to verify sorting inside Excel/PDF too.
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    data = {
+        "sirket": "TEST A.Ş.",
+        "sirket_unvan_vkn": "TEST A.Ş. (1234567890)",
+        "donem": "2026-11",
+        "kdv2_saticilar": unsorted_invs,
+        "kdv2_matrah": matrah,
+        "kdv2_odenecek": odenecek,
+        "toplam_hesaplanan_kdv": Decimal("0.00"),
+        "prev_devir": Decimal("0.00"),
+        "toplam_indirimler": Decimal("0.00"),
+        "odenecek_kdv": Decimal("0.00"),
+        "sonraki_devreden_kdv": Decimal("0.00"),
+        "denetim_hukmu": "SONUÇ HÜKMÜ: XML kaynaklı fatura farkı YOKTUR.",
+        "audit_warnings": [],
+    }
+    reporters._write_kdv2_sheets(wb, data)
+    ws = wb["2_KDV2_Satici_Listesi"]
+    excel_ids = [ws.cell(r, 4).value for r in range(2, 10)]
+    excel_codes = [ws.cell(r, 5).value for r in range(2, 10)]
+    assert excel_ids == expected_ids
+    assert excel_codes == ["601", "601", "601", "601", "601", "601", "624", ""]
+
+    for fn_name in ("_append_pdf_kdv1", "_append_pdf_tevkifat", "_append_pdf_istisna"):
+        monkeypatch.setattr(reporters, fn_name, lambda *args, **kwargs: None)
+
+    pdf_path = tmp_path / "kdv2_sorted.pdf"
+    reporters.build_pdf(data, pdf_path)
+    text = _extract_pdf_text(pdf_path)
+
+    for hdr in ("VKN / TCKN", "Satıcı Unvanı", "Fatura Tarihi", "Seri / Sıra No", "Tevkifat Kodu"):
+        assert hdr in text
+    assert "Hesap. KDV" in text
+    assert "Tevkif KDV" in text
+    assert "2.900,00" in text  # Hesaplanan KDV total in TOPLAM row
+
+    positions = [text.index(fid) for fid in expected_ids]
+    assert positions == sorted(positions)

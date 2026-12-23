@@ -11,6 +11,7 @@ from .models import (
     MuavinRow,
     fmt_tr,
     format_company_with_vkn,
+    kdv2_satici_sort_key,
     month_end_date_tr,
     tr_lower,
 )
@@ -102,15 +103,18 @@ def _compute_kdv2(
     chart_cfg: dict,
     audit_warnings: list[str],
 ) -> tuple[list[InvoiceItem], Decimal, Decimal]:
-    saticilar = [
-        inv
-        for inv in invoices
-        if inv.direction == "GELEN"
-        and inv.issue_date.startswith(donem)
-        and inv.withholding_amount_try > Decimal("0.00")
-        and inv.invoice_type not in ("IADE", "TEVKIFATIADE")
-        and inv.root_tag != "CreditNote"
-    ]
+    saticilar = sorted(
+        (
+            inv
+            for inv in invoices
+            if inv.direction == "GELEN"
+            and inv.issue_date.startswith(donem)
+            and inv.withholding_amount_try > Decimal("0.00")
+            and inv.invoice_type not in ("IADE", "TEVKIFATIADE")
+            and inv.root_tag != "CreditNote"
+        ),
+        key=kdv2_satici_sort_key,
+    )
     matrah_xml = sum((i.tax_exclusive_try for i in saticilar), Decimal("0.00"))
     vergi_xml = sum((i.withholding_amount_try for i in saticilar), Decimal("0.00"))
     mizan_360 = ledger.sum_prefix(chart_cfg["odenecek_kdv2"], "alacak")

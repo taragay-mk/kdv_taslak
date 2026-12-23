@@ -20,7 +20,7 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 
 from .date_audit import write_date_audit_sheet
 from .luca_reconcile import write_luca_reconcile_sheet
-from .models import fmt_tr
+from .models import fmt_tr, kdv2_satici_sort_key
 
 _HDR_FILL = PatternFill("solid", fgColor="1F4E78")
 _HDR_FONT = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
@@ -63,6 +63,10 @@ def _style_sheet(ws, money_cols: list[int], total_rows: list[int] | None = None,
         ws.column_dimensions[col_letter].width = min(max(max_len + 5, 13), max_col_width)
 
 
+def _sorted_kdv2_saticilar(data: dict) -> list:
+    return sorted(data["kdv2_saticilar"], key=kdv2_satici_sort_key)
+
+
 def _write_kdv2_sheets(wb: openpyxl.Workbook, data: dict) -> None:
     ws1 = wb.create_sheet("1_KDV2_Beyanname")
     ws1.append(["e-Beyan Sekmesi", "Satır / Kod", "Açıklama", "Matrah (TL)", "Vergi (TL)"])
@@ -90,7 +94,7 @@ def _write_kdv2_sheets(wb: openpyxl.Workbook, data: dict) -> None:
             "Tevkif Edilen KDV (TL)",
         ]
     )
-    for inv in data["kdv2_saticilar"]:
+    for inv in _sorted_kdv2_saticilar(data):
         ws2.append(
             [
                 inv.supplier_vkn,
@@ -845,25 +849,58 @@ def _append_pdf_tevkifat(story: list, data: dict, sec_style: ParagraphStyle, fon
 def _append_pdf_kdv2(story: list, data: dict, sec_style: ParagraphStyle, font_name: str, bold_name: str) -> None:
     story.append(Spacer(1, 5 * mm))
     story.append(Paragraph("B. KDV-2 Beyannamesi ve Kesinti Yapılan Satıcılar Bildirimi", sec_style))
-    t_kdv2 = [["Satıcı VKN", "Satıcı Unvanı", "Tarih / Fatura No", "Matrah", "Top. KDV", "Tevkifat (KDV-2)"]]
-    for inv in data["kdv2_saticilar"]:
+    saticilar = _sorted_kdv2_saticilar(data)
+    kdv2_hesaplanan_kdv = sum((inv.kdv_total_try for inv in saticilar), Decimal("0.00"))
+    t_kdv2 = [
+        [
+            "VKN / TCKN",
+            "Satıcı Unvanı",
+            "Fatura Tarihi",
+            "Seri / Sıra No",
+            "Tevkifat Kodu",
+            "Matrah (TL)",
+            "Hesap. KDV",
+            "Tevkif KDV",
+        ]
+    ]
+    for inv in saticilar:
         t_kdv2.append(
             [
                 inv.supplier_vkn,
-                xml_escape(inv.supplier_name[:28]),
-                f"{inv.issue_date} / {inv.invoice_id}",
+                xml_escape(inv.supplier_name),
+                inv.issue_date,
+                xml_escape(inv.invoice_id),
+                inv.withholding_code or "-",
                 fmt_tr(inv.tax_exclusive_try),
                 fmt_tr(inv.kdv_total_try),
                 fmt_tr(inv.withholding_amount_try),
             ]
         )
     if len(t_kdv2) == 1:
-        t_kdv2.append(["-", "Kesinti yapılan satıcı faturası bulunmamaktadır.", "-", "0,00", "0,00", "0,00"])
+        t_kdv2.append(["-", "Kesinti yapılan satıcı faturası bulunmamaktadır.", "-", "-", "-", "0,00", "0,00", "0,00"])
     t_kdv2.append(
-        ["TOPLAM", "KDV-2 Ödenecek Vergi Toplamı", "-", fmt_tr(data["kdv2_matrah"]), "-", fmt_tr(data["kdv2_odenecek"])]
+        [
+            "TOPLAM",
+            "KDV-2 Ödenecek Vergi Toplamı",
+            "-",
+            f"{len(saticilar)} Fatura" if saticilar else "-",
+            "-",
+            fmt_tr(data["kdv2_matrah"]),
+            fmt_tr(kdv2_hesaplanan_kdv),
+            fmt_tr(data["kdv2_odenecek"]),
+        ]
     )
-    widths = [22 * mm, 54 * mm, 38 * mm, 24 * mm, 24 * mm, 24 * mm]
-    story.append(_make_pdf_table(t_kdv2, widths, font_name, bold_name, max_pt=6.6, min_pt=4.4, wrap_cols=(1, 2)))
+    widths = [19 * mm, 42 * mm, 18 * mm, 25 * mm, 19 * mm, 21 * mm, 21 * mm, 21 * mm]
+    tbl = _make_pdf_table(t_kdv2, widths, font_name, bold_name, max_pt=6.6, min_pt=4.4, wrap_cols=(1, 3))
+    tbl.setStyle(
+        TableStyle(
+            [
+                ("ALIGN", (2, 1), (2, -1), "CENTER"),
+                ("ALIGN", (4, 1), (4, -1), "CENTER"),
+            ]
+        )
+    )
+    story.append(tbl)
 
 
 def _append_pdf_istisna(story: list, data: dict, sec_style: ParagraphStyle, font_name: str, bold_name: str) -> None:
