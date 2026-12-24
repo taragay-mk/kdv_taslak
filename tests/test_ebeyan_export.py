@@ -243,11 +243,21 @@ def test_kdv_dagilimi_ve_diger_indirimler_export(tmp_path: Path) -> None:
     ind_wb = _assert_template_integrity(out_dir / "DIGER_INDIRIMLER.xlsx", "DIGER_INDIRIMLER")
     ind_enums = _enum_values(ind_wb, "_enum_indirimTuru_")
     ws_ind = ind_wb["Veri"]
-    assert ws_ind.max_row == 5
-    codes = [ws_ind.cell(r, 1).value for r in range(2, 6)]
+    assert ws_ind.max_row == 4
+    codes = [ws_ind.cell(r, 1).value for r in range(2, 5)]
     assert all(c in ind_enums for c in codes)
-    assert [c[:3] for c in codes] == ["103", "108", "109", "110"]
-    assert [ws_ind.cell(r, 2).value for r in range(2, 6)] == [120.5, 1010.0, 300.0, 500.0]
+    assert [c[:3] for c in codes] == ["103", "108", "110"]
+    assert not any(c.startswith("109") for c in codes)
+    assert [ws_ind.cell(r, 2).value for r in range(2, 5)] == [120.5, 1010.0, 500.0]
+
+
+def test_diger_indirimler_only_109_skips_file(tmp_path: Path) -> None:
+    out_dir = tmp_path / "ebeyan_only_109"
+    res = export_ebeyan_templates({"ind_109": Decimal("300.00")}, out_dir)
+    assert not (out_dir / "DIGER_INDIRIMLER.xlsx").exists()
+    assert not out_dir.exists()
+    assert res.generated == []
+    assert any(k == "DIGER_INDIRIMLER" for k, _ in res.skipped)
 
 
 def test_ek_kismi_tevkifat_export(tmp_path: Path) -> None:

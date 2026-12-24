@@ -21,7 +21,9 @@ TEMPLATE_FILENAMES: dict[str, str] = {
     "EK_KISMI_TEVKIFAT": "EK_KISMI_TEVKIFAT-sablon.xlsx",
 }
 
-_DIGER_INDIRIM_CODES = ("103", "104", "106", "107", "108", "109", "110", "111")
+# 109 (Sorumlu Sıfatıyla Beyan Edilerek Ödenen KDV) GİB e-Beyan'da DIGER_INDIRIMLER
+# şablonundan kabul edilmez; ilgili tablo üzerinden ayrıca girilir.
+_DIGER_INDIRIM_CODES = ("103", "104", "106", "107", "108", "110", "111")
 _ZERO = Decimal("0.00")
 
 
