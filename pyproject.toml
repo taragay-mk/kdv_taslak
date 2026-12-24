@@ -1,6 +1,6 @@
 [project]
 name = "kdv-taslak"
-version = "2.1.0"
+version = "2.1.1"
 license = { text = "MIT" }
 description = "Çoklu Şirket KDV-1 & KDV-2 Denetim, Mutabakat ve Luca Tahakkuk Fişi Motoru"
 requires-python = ">=3.11"

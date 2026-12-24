@@ -6,6 +6,11 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) standardına uyg
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-24
+
+### Fixed
+- **GİB e-Beyan `DIGER_INDIRIMLER` Şablonundan `109` Hariç Tutuldu:** GİB e-Beyan doğrulaması *"109-Sorumlu Sıfatıyla Beyan Edilerek Ödenen KDV"* kaleminin ayrı tablodan girilmesini şart koştuğu için `KDV1_109` satırı `DIGER_INDIRIMLER.xlsx` dışa aktarımından çıkarıldı. `engine.py` ve mevcut özet/denetim Excel ve PDF çıktılarındaki `109` hesaplamasına dokunulmadı; yalnızca `ind_109 > 0` olduğunda boş `DIGER_INDIRIMLER.xlsx` üretilmez.
+
 ## [2.1.0] - 2026-12-24
 
 ### Added
@@ -40,7 +45,8 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) standardına uyg
 - `kdv_profil.toml` ile firma bazlı hesap planı profil desteği.
 - Çekirdek KDV motoru için `pytest` birim test paketi (`0 Ruff` uyarısı).
 
-[Unreleased]: https://github.com/taragay-mk/kdv_taslak/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/taragay-mk/kdv_taslak/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/taragay-mk/kdv_taslak/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/taragay-mk/kdv_taslak/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/taragay-mk/kdv_taslak/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/taragay-mk/kdv_taslak/releases/tag/v2.0.0
