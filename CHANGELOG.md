@@ -6,6 +6,15 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) standardına uyg
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-24
+
+### Added
+- **GİB e-Beyan XLSX Şablon Çıktısı (`ebeyan_export.py`):** Mevcut özet/denetim Excel ve PDF çıktılarını bozmadan, `{slug}_{donem}_ebeyan/` alt klasöründe doğrudan GİB e-Beyan sistemine yüklenmeye hazır 6 resmi şablon desteği eklendi (`TAM_ISTISNA`, `KISMI_ISTISNA`, `MATRAH_OZEL_MATRAH_SEKLI_TESPIT_EDILEN_ISLEMLER`, `KDV_DAGILIMI`, `DIGER_INDIRIMLER`, `EK_KISMI_TEVKIFAT`).
+- **Dinamik `_enum_*` Eşleştirmesi:** Dropdown değerleri hardcode edilmeden ilgili şablonun Data Validation ve `veryHidden` `_enum_*` sekmelerinden dinamik olarak okunur; `Metadata`, `_GizliReferanslar` ve doğrulama kuralları aynen korunur.
+- **Koşullu Üretim & CLI Özeti:** Yalnızca veri içeren şablon dosyaları üretilir (boş şablon/klasör oluşturulmaz) ve üretilen/atlanan şablonlar CLI çıktısında listelenir.
+- **Belge Türü (`cbc:ProfileID`) ve `OZELMATRAH` Ayrıştırma:** `parsers.py` üzerinden `EARSIVFATURA` / `E-Fatura` ayrımı için `profile_id`, `engine.py` üzerinden `ozel_matrah_faturalar` bilgisi dışa aktarıma bağlandı.
+- **Wheel Paketleme & Birim Testleri:** `templates/ebeyan/*.xlsx` şablonları `pyproject.toml` wheel `force-include` içine dahil edildi ve 6 şablonun tamamı için `tests/test_ebeyan_export.py` eklendi.
+
 ## [2.0.1] - 2026-11-19
 
 ### Added
@@ -31,6 +40,7 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) standardına uyg
 - `kdv_profil.toml` ile firma bazlı hesap planı profil desteği.
 - Çekirdek KDV motoru için `pytest` birim test paketi (`0 Ruff` uyarısı).
 
-[Unreleased]: https://github.com/taragay-mk/kdv_taslak/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/taragay-mk/kdv_taslak/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/taragay-mk/kdv_taslak/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/taragay-mk/kdv_taslak/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/taragay-mk/kdv_taslak/releases/tag/v2.0.0

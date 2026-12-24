@@ -1,6 +1,6 @@
 [project]
 name = "kdv-taslak"
-version = "2.0.1"
+version = "2.1.0"
 license = { text = "MIT" }
 description = "Çoklu Şirket KDV-1 & KDV-2 Denetim, Mutabakat ve Luca Tahakkuk Fişi Motoru"
 requires-python = ">=3.11"
@@ -24,6 +24,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kdv_taslak"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"templates/ebeyan" = "kdv_taslak/templates/ebeyan"
 
 [tool.hatch.metadata]
 allow-direct-references = true

@@ -17,6 +17,7 @@ build/
 *.xml
 *.csv
 !tests/fixtures/*
+!templates/ebeyan/*.xlsx
 
 # Yerel şirket profilleri & editör dosyaları
 *.toml.local

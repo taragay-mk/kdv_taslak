@@ -1212,6 +1212,8 @@ def compute_declarations(
         chart_cfg=cfg,
     )
 
+    ozel_matrah_faturalar = [inv for inv in invoices if inv.direction == "GIDEN" and inv.invoice_type == "OZELMATRAH"]
+
     return {
         "sirket": sirket,
         "vkn": vkn,
@@ -1233,6 +1235,7 @@ def compute_declarations(
         "kdv_tevk_satici": out["kdv_tevk_satici"],
         "tevkifat_gruplari": out["tevkifat_gruplari"],
         "kdv1_tevk_faturalar": out["kdv1_tevk_faturalar"],
+        "ozel_matrah_faturalar": ozel_matrah_faturalar,
         "istisna_gruplari": out["istisna_gruplari"],
         "istisna_faturalar": out["istisna_faturalar"],
         "toplam_istisna_matrah": out["toplam_istisna_matrah"],
