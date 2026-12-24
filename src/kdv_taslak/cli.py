@@ -10,6 +10,7 @@ from rich.table import Table
 
 from .config import load_company_config
 from .date_audit import print_date_audit_tables
+from .ebeyan_export import EbeyanExportResult, export_ebeyan_templates
 from .engine import compute_declarations
 from .models import d, fmt_tr, slugify_name
 from .parsers import classify_and_parse_excels, parse_all_zips_auto, parse_previous_kdv_pdf
@@ -154,6 +155,18 @@ def _handle_auto_mode(
     return True, luca_info
 
 
+def _print_ebeyan_summary(console: Console, res: EbeyanExportResult) -> None:
+    if res.generated:
+        console.print(f"\n[green]✓ e-Beyan Şablonları ({res.output_dir.name}/):[/green]")
+        for _, out_path, row_count in res.generated:
+            console.print(f"  [green]• {out_path.name}[/green] ({row_count} satır)")
+    else:
+        console.print("\n[dim]• e-Beyan Şablonları: Veri içeren şablon bulunamadı.[/dim]")
+    if res.skipped:
+        skipped_str = ", ".join(f"{key} ({reason})" for key, reason in res.skipped)
+        console.print(f"[dim]  Atlanan: {skipped_str}[/dim]")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Çoklu Şirket Otomatik KDV-1 & KDV-2 Denetim ve Tahakkuk Fişi Aracı")
     parser.add_argument("--dir", default=".", help="Çalışma klasörü (varsayılan: mevcut dizin)")
@@ -255,8 +268,11 @@ def main():
                 )
         out_xlsx = work_dir / f"{slug}_{donem}_KDV1_KDV2_Taslak.xlsx"
         out_pdf = work_dir / f"{slug}_{donem}_KDV1_KDV2_Taslak.pdf"
+        ebeyan_dir = work_dir / f"{slug}_{donem}_ebeyan"
         build_excel(data, out_xlsx)
         build_pdf(data, out_pdf)
+        ebeyan_res = export_ebeyan_templates(data, ebeyan_dir)
+        data["audit_warnings"].extend(ebeyan_res.warnings)
 
         tbl = Table(
             title=f"KDV DENETİM ÖZETİ — {data['sirket_unvan_vkn']} ({donem})",
@@ -293,6 +309,7 @@ def main():
 
         print_date_audit_tables(console, data["fatura_tarih_kontrol"], use_utc=args.utc)
         console.print(f"\n[green]✓ Üretildi:[/green] {out_xlsx.name} | {out_pdf.name}")
+        _print_ebeyan_summary(console, ebeyan_res)
     except Exception as exc:
         console.print(f"[bold red]İŞLEM DURDURULDU:[/bold red] {exc}")
         sys.exit(1)

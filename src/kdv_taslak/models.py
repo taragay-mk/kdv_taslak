@@ -186,6 +186,7 @@ class InvoiceItem:
     kdv_lines: list[TaxLine] = field(default_factory=list)
     issue_time: str = ""
     signing_time: str = ""
+    profile_id: str = ""
 
 
 @dataclass

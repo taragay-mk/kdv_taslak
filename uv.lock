@@ -178,7 +178,7 @@ wheels = [
 
 [[package]]
 name = "kdv-taslak"
-version = "2.0.1"
+version = "2.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "luca-muavin" },

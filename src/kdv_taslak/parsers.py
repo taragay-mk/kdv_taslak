@@ -554,6 +554,7 @@ def parse_raw_xml(xml_bytes: bytes, source_name: str) -> tuple[dict | None, str 
         "issue_date": (root.findtext("cbc:IssueDate", "", NS) or "").strip(),
         "issue_time": (root.findtext("cbc:IssueTime", "", NS) or "").strip(),
         "signing_time": _extract_signing_time(root),
+        "profile_id": (root.findtext("cbc:ProfileID", "", NS) or "").strip(),
         "invoice_id": fid,
         "uuid": (root.findtext("cbc:UUID", "", NS) or "").strip(),
         "invoice_type": (root.findtext(type_tag, "", NS) or local_tag.upper()).strip(),

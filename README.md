@@ -76,9 +76,16 @@ kdv-taslak --help
    kdv-taslak .
    ```
 
-3. Aynı klasörde iki rapor oluşur:
+3. Aynı klasörde raporlar ve (veri varsa) e-Beyan şablon klasörü oluşur:
    - `{FIRMA}_{DONEM}_KDV1_KDV2_Taslak.xlsx`
    - `{FIRMA}_{DONEM}_KDV1_KDV2_Taslak.pdf`
+   - `{FIRMA}_{DONEM}_ebeyan/` — yalnızca veri içeren resmi GİB e-Beyan yükleme şablonları:
+     - `TAM_ISTISNA.xlsx`
+     - `KISMI_ISTISNA.xlsx`
+     - `MATRAH_OZEL_MATRAH_SEKLI_TESPIT_EDILEN_ISLEMLER.xlsx`
+     - `KDV_DAGILIMI.xlsx`
+     - `DIGER_INDIRIMLER.xlsx`
+     - `EK_KISMI_TEVKIFAT.xlsx`
 
 Aylık uygulama adımları, önerilen kaynak dosya seti ve kontrol matrisi (K1–K6) için: [Aylık KDV Kontrol ve Mutabakat SOP](docs/sop.html)
 
